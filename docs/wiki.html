@@ -1,0 +1,663 @@
+<title>Гильдия комфорта — вики</title>
+<style>
+  :root {
+    --ground: #edf0f4;
+    --surface: #ffffff;
+    --surface-2: #f6f8fa;
+    --ink: #151e27;
+    --ink-soft: #5b6a79;
+    --ink-faint: #8b98a5;
+    --accent: #1f5f8b;
+    --accent-bg: #e3edf4;
+    --rule: #d5dce4;
+    --rule-soft: #e6ebf0;
+    --ok: #2e7d4f;
+    --ok-bg: #e4f0e9;
+    --wait: #8a6008;
+    --wait-bg: #f5ecd8;
+    --stop: #b3261e;
+    --stop-bg: #f8e4e2;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #0f151c; --surface: #19222c; --surface-2: #141c25;
+      --ink: #dfe7ee; --ink-soft: #93a2b1; --ink-faint: #6c7c8b;
+      --accent: #6fb0d9; --accent-bg: #1b2a37;
+      --rule: #2a3744; --rule-soft: #212c37;
+      --ok: #6dbd8c; --ok-bg: #17281f;
+      --wait: #d3a343; --wait-bg: #2a2415;
+      --stop: #e58b83; --stop-bg: #2d1a19;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground: #0f151c; --surface: #19222c; --surface-2: #141c25;
+    --ink: #dfe7ee; --ink-soft: #93a2b1; --ink-faint: #6c7c8b;
+    --accent: #6fb0d9; --accent-bg: #1b2a37;
+    --rule: #2a3744; --rule-soft: #212c37;
+    --ok: #6dbd8c; --ok-bg: #17281f;
+    --wait: #d3a343; --wait-bg: #2a2415;
+    --stop: #e58b83; --stop-bg: #2d1a19;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0; background: var(--ground); color: var(--ink);
+    font-family: var(--sans); font-size: 15px; line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .layout { max-width: 1180px; margin: 0 auto; display: flex; gap: 2rem; padding: 0 1rem; }
+
+  nav {
+    position: sticky; top: 0; align-self: flex-start;
+    width: 230px; flex: none; padding: 1.75rem 0 3rem;
+    max-height: 100vh; overflow-y: auto;
+  }
+  nav .navtitle {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.6rem;
+  }
+  nav a {
+    display: block; padding: 0.28rem 0; color: var(--ink-soft);
+    text-decoration: none; font-size: 0.88rem; border-left: 2px solid transparent;
+    padding-left: 0.7rem;
+  }
+  nav a:hover { color: var(--accent); border-left-color: var(--accent); }
+  @media (max-width: 860px) { nav { display: none; } }
+
+  main { flex: 1; min-width: 0; padding: 1.75rem 0 6rem; display: flex; flex-direction: column; gap: 1.5rem; }
+
+  h1 { font-size: clamp(1.5rem, 4vw, 2.1rem); line-height: 1.15; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+  h2 { font-size: 1.2rem; letter-spacing: -0.01em; margin: 0; scroll-margin-top: 1rem; }
+  h3 { font-size: 1rem; margin: 0; }
+  p { margin: 0; }
+
+  .eyebrow {
+    font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--ink-faint); margin: 0 0 0.35rem;
+  }
+  .lede { color: var(--ink-soft); max-width: 68ch; font-size: 1.02rem; }
+
+  section {
+    background: var(--surface); border: 1px solid var(--rule);
+    border-radius: 3px; padding: 1.25rem 1.4rem;
+    display: flex; flex-direction: column; gap: 0.85rem;
+  }
+  section > p, section li { color: var(--ink-soft); }
+  section strong { color: var(--ink); font-weight: 600; }
+
+  .status {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 1rem 1.5rem; background: var(--accent-bg); border-color: var(--accent);
+  }
+  .status .k {
+    font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--ink-faint); display: block;
+  }
+  .status .v {
+    font-family: var(--mono); font-variant-numeric: tabular-nums;
+    font-size: 1.35rem; font-weight: 600; display: block; color: var(--ink);
+  }
+  .status .v.small { font-size: 1rem; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  th {
+    text-align: left; padding: 0.5rem 0.7rem; background: var(--surface-2);
+    border: 1px solid var(--rule); font-size: 0.74rem; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--ink-soft); font-weight: 600;
+  }
+  td { padding: 0.5rem 0.7rem; border: 1px solid var(--rule-soft); vertical-align: top; color: var(--ink-soft); }
+  td strong { color: var(--ink); }
+  .scroller { overflow-x: auto; }
+
+  ul, ol { margin: 0; padding-left: 1.4rem; display: flex; flex-direction: column; gap: 0.3rem; }
+
+  code {
+    font-family: var(--mono); font-size: 0.85em; background: var(--surface-2);
+    border: 1px solid var(--rule-soft); border-radius: 2px; padding: 0.05em 0.32em;
+  }
+  pre {
+    margin: 0; background: var(--surface-2); border: 1px solid var(--rule-soft);
+    border-radius: 2px; padding: 0.7rem 0.85rem; overflow-x: auto;
+    font-family: var(--mono); font-size: 0.82rem; line-height: 1.5; color: var(--ink);
+  }
+
+  .note {
+    background: var(--surface-2); border-left: 3px solid var(--accent);
+    border-radius: 2px; padding: 0.65rem 0.85rem; font-size: 0.9rem; color: var(--ink-soft);
+  }
+  .warn {
+    background: var(--wait-bg); border-left: 3px solid var(--wait);
+    border-radius: 2px; padding: 0.65rem 0.85rem; font-size: 0.9rem; color: var(--ink);
+  }
+  .note strong, .warn strong { color: var(--ink); }
+
+  .pill {
+    font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.06em;
+    text-transform: uppercase; border-radius: 2px; padding: 0.1rem 0.36rem; white-space: nowrap;
+  }
+  .pill.yes { background: var(--ok-bg); color: var(--ok); }
+  .pill.no { background: var(--stop-bg); color: var(--stop); }
+  .pill.part { background: var(--wait-bg); color: var(--wait); }
+
+  figure { margin: 0; }
+  figcaption {
+    margin-top: 0.7rem; padding-top: 0.6rem; border-top: 1px solid var(--rule-soft);
+    font-size: 0.85rem; color: var(--ink-soft); max-width: 70ch;
+  }
+  svg { display: block; max-width: 100%; height: auto; min-width: 520px; }
+  svg text { font-family: var(--sans); fill: var(--ink); }
+  svg .bx { fill: var(--surface); stroke: currentColor; stroke-width: 1.5; }
+  svg .bk { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 2; }
+  svg .nm { font-family: var(--mono); font-size: 11.5px; font-weight: 600; text-anchor: middle; }
+  svg .sb { font-family: var(--mono); font-size: 9.5px; fill: var(--ink-faint); text-anchor: middle; }
+  svg .lb { font-family: var(--mono); font-size: 9.5px; fill: var(--ink-soft); }
+  svg .ln { stroke: currentColor; stroke-width: 1.3; fill: none; }
+  svg .hd { fill: currentColor; }
+
+  a { color: var(--accent); }
+
+  .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.7rem; }
+  .card {
+    border: 1px solid var(--rule); border-radius: 3px; padding: 0.75rem 0.9rem;
+    display: flex; flex-direction: column; gap: 0.2rem; text-decoration: none;
+  }
+  .card:hover { border-color: var(--accent); }
+  .card .t { font-weight: 600; color: var(--ink); font-size: 0.94rem; }
+  .card .d { font-size: 0.83rem; color: var(--ink-soft); }
+
+  footer {
+    font-size: 0.83rem; color: var(--ink-faint);
+    border-top: 1px solid var(--rule); padding-top: 1rem; max-width: 70ch;
+  }
+</style>
+
+<div class="layout">
+
+  <nav>
+    <p class="navtitle">Содержание</p>
+    <a href="#chto">Что это</a>
+    <a href="#roli">Роли</a>
+    <a href="#obyekt">Как устроен объект</a>
+    <a href="#gotovnost">Готовность по деньгам</a>
+    <a href="#bloki">Блоки работ</a>
+    <a href="#zadacha">Жизнь задачи</a>
+    <a href="#kp">Загрузка книги КП</a>
+    <a href="#tabel">Табель</a>
+    <a href="#sklad">Склад и техкарты</a>
+    <a href="#dengi">Взаиморасчёты</a>
+    <a href="#dostup">Доступ</a>
+    <a href="#versii">Версии и выкат</a>
+    <a href="#net">Чего нет</a>
+    <a href="#kuda">Куда смотреть</a>
+  </nav>
+
+  <main>
+
+    <header>
+      <p class="eyebrow">Гильдия комфорта</p>
+      <h1>Вики</h1>
+      <p class="lede">
+        Как устроено приложение и как им пользоваться. Собрано по коду на 22 августа 2026 года.
+        Описана реализованная функциональность: если чего-то нет здесь — нет и в приложении.
+      </p>
+    </header>
+
+    <section class="status">
+      <div><span class="k">Версия</span><span class="v">0.1.1</span></div>
+      <div><span class="k">На сервере</span><span class="v small">0.1.0 — отстаёт</span></div>
+      <div><span class="k">Таблиц в БД</span><span class="v">18</span></div>
+      <div><span class="k">Операций</span><span class="v">37</span></div>
+      <div><span class="k">Экранов</span><span class="v">25</span></div>
+    </section>
+
+    <!-- ══════ ЧТО ЭТО ══════ -->
+    <section id="chto">
+      <h2>Что это</h2>
+      <p>
+        Учёт монтажных работ для своей бригады: автоматика, вентиляция, электрика,
+        кондиционирование. Главное отличие от таблицы в Excel — <strong>готовность считается
+        в деньгах</strong>, а не по числу закрытых строк.
+      </p>
+      <div class="scroller">
+        <table>
+          <thead><tr><th>Кто</th><th>Что было</th><th>Что стало</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Прораб</strong></td>
+              <td>КП в Excel, факт в голове и в переписке; «сколько сделано» — на глаз</td>
+              <td>Освоение в рублях и процентах, считается само</td>
+            </tr>
+            <tr>
+              <td><strong>Монтажник</strong></td>
+              <td>Отчитывается словами, объём вспоминает задним числом</td>
+              <td>Отмечает объём с телефона по ходу работы</td>
+            </tr>
+            <tr>
+              <td><strong>Заказчик</strong></td>
+              <td>Спрашивает статус в мессенджере</td>
+              <td>Смотрит готовность по блокам сам</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ══════ РОЛИ ══════ -->
+    <section id="roli">
+      <h2>Роли</h2>
+      <p>Три роли, у каждой свой кабинет. Кабинет чужой роли открыть нельзя.</p>
+      <div class="scroller">
+        <table>
+          <thead><tr><th>Роль</th><th>Кабинет</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Администратор</strong></td>
+              <td><code>/admin</code></td>
+              <td>Заводит объекты и работы, принимает выполненное, ведёт справочники,
+                  склад и взаиморасчёты, увольняет и возвращает людей</td>
+            </tr>
+            <tr>
+              <td><strong>Монтажник</strong></td>
+              <td><code>/installer</code></td>
+              <td>Берёт свободные задачи на своих объектах, отмечает объём,
+                  ведёт табель. Бригадир — ещё и за бригаду</td>
+            </tr>
+            <tr>
+              <td><strong>Заказчик</strong></td>
+              <td><code>/customer</code></td>
+              <td>Смотрит ход работ по своим объектам. Внутренней кухни и ФИО не видит</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">
+        Администратор создаётся сид-скриптом при развёртывании. Монтажники и заказчики
+        регистрируются сами на <code>/register</code> — или им заводят доступы скриптом
+        <code>prisma/setup-team.ts</code>, который печатает логины с паролями для раздачи.
+      </div>
+    </section>
+
+    <!-- ══════ ОБЪЕКТ ══════ -->
+    <section id="obyekt">
+      <h2>Как устроен объект</h2>
+      <p>
+        Работы на объекте раскладываются деревом. Раньше оно было плоским, теперь
+        повторяет структуру коммерческого предложения.
+      </p>
+
+      <figure>
+        <div class="scroller">
+          <svg viewBox="0 0 700 300" role="img"
+               aria-label="Структура объекта: объект содержит подпроекты, подпроект содержит разделы, раздел — задачи, задача — подзадачи и под-подзадачи; отдельно у объекта есть склад и блоки работ.">
+            <defs>
+              <marker id="w1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path class="hd" d="M 0 0 L 10 5 L 0 10 z"/>
+              </marker>
+            </defs>
+
+            <rect class="bk" x="30" y="20" width="150" height="46" rx="3"/>
+            <text class="nm" x="105" y="41">Объект</text>
+            <text class="sb" x="105" y="56">БЦ, цех, корпус</text>
+
+            <rect class="bx" x="30" y="100" width="150" height="46" rx="3"/>
+            <text class="nm" x="105" y="121">Подпроект</text>
+            <text class="sb" x="105" y="136">вентиляция…</text>
+
+            <rect class="bx" x="30" y="180" width="150" height="46" rx="3"/>
+            <text class="nm" x="105" y="201">Раздел</text>
+            <text class="sb" x="105" y="216">из листа КП</text>
+
+            <rect class="bx" x="250" y="180" width="150" height="46" rx="3"/>
+            <text class="nm" x="325" y="201">Задача</text>
+            <text class="sb" x="325" y="216">позиция КП</text>
+
+            <rect class="bx" x="250" y="250" width="150" height="42" rx="3"/>
+            <text class="nm" x="325" y="269">Подзадача</text>
+            <text class="sb" x="325" y="283">участок, этап</text>
+
+            <rect class="bx" x="470" y="20" width="150" height="46" rx="3"/>
+            <text class="nm" x="545" y="41">Склад</text>
+            <text class="sb" x="545" y="56">свой на объект</text>
+
+            <rect class="bx" x="470" y="100" width="150" height="46" rx="3"/>
+            <text class="nm" x="545" y="121">Блоки работ</text>
+            <text class="sb" x="545" y="136">очерёдность</text>
+
+            <g marker-end="url(#w1)">
+              <line class="ln" x1="105" y1="68"  x2="105" y2="96"/>
+              <line class="ln" x1="105" y1="148" x2="105" y2="176"/>
+              <line class="ln" x1="182" y1="203" x2="246" y2="203"/>
+              <line class="ln" x1="325" y1="228" x2="325" y2="246"/>
+              <line class="ln" x1="182" y1="40"  x2="466" y2="40"/>
+              <line class="ln" x1="182" y1="50"  x2="466" y2="112"/>
+            </g>
+          </svg>
+        </div>
+        <figcaption>
+          Раздел, задача и подзадача — <strong>одна таблица</strong> со ссылкой на родителя.
+          Глубина не ограничена тремя уровнями: «3.1.2» лежит под «3.1», а та под «3».
+        </figcaption>
+      </figure>
+
+      <p>
+        <strong>Гибкая задача</strong> — та, где подзадачи заводит сам монтажник по ходу дела:
+        проложил участок лотка — записал участок и метры. Заранее их не спланировать.
+      </p>
+    </section>
+
+    <!-- ══════ ГОТОВНОСТЬ ══════ -->
+    <section id="gotovnost">
+      <h2>Готовность по деньгам</h2>
+      <p>
+        Ключевая идея. Вес позиции — это <strong>её доля в сумме КП</strong>, а не «одна
+        задача из двадцати».
+      </p>
+      <pre>84 000 ₽ ÷ 231 525 ₽ = 36,3 %   ← прокладка кабеля одна весит больше трети
+18 900 ₽ ÷ 231 525 ₽ =  8,2 %   ← монтаж лотка
+     0 ₽ ÷ 231 525 ₽ =  0,0 %   ← сдача заказчику: включена в стоимость</pre>
+      <p>
+        Поэтому закрытая мелочь не двигает шкалу, а закрытая прокладка кабеля двигает сразу
+        на треть. Готовность показывает <strong>реальное освоение денег</strong>.
+      </p>
+
+      <h3>Как считается</h3>
+      <p>Снизу вверх. У листа дерева — доля выполненного объёма; у узла — взвешенная сумма детей:</p>
+      <div class="scroller">
+        <table>
+          <thead><tr><th>Правило</th><th>Когда применяется</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Явный вес</strong></td><td>Этапы внутри задачи: навеска щита 15 %, расключение 85 %</td></tr>
+            <tr><td><strong>Деньги КП</strong></td><td>Позиции: доля стоимости в итоге</td></tr>
+            <tr><td><strong>Плановый объём</strong></td><td>Если ни весов, ни сумм нет</td></tr>
+            <tr><td><strong>Поровну</strong></td><td>Если и объёмов нет</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">
+        Готовность нигде не хранится — считается при каждом показе. Дерево одного объекта это
+        сотня строк, пересчёт дешевле, чем поддерживать сохранённое поле в согласованном виде.
+      </div>
+    </section>
+
+    <!-- ══════ БЛОКИ ══════ -->
+    <section id="bloki">
+      <h2>Блоки работ</h2>
+      <p>
+        Блок — то, что выдаётся монтажникам как единица очерёдности. Дереву задач он
+        <strong>не соответствует</strong>: один блок может собрать несколько позиций КП,
+        а одна позиция — разделиться между блоками по этапам.
+      </p>
+      <pre>Монтаж гильз      → блок Б2   ┐
+                              │ между ними прокладывают кабель
+Зачеканка проходов → блок Б5  ┘   — это одна позиция КП, но два блока</pre>
+
+      <h3>Четыре состояния</h3>
+      <div class="scroller">
+        <table>
+          <thead><tr><th>Состояние</th><th>Когда</th></tr></thead>
+          <tbody>
+            <tr><td><span class="pill yes">Доступен</span></td><td>Предшественники набрали порог — можно выдавать</td></tr>
+            <tr><td><span class="pill part">Ожидает</span></td><td>Предшественники ещё не готовы. Видно, каких именно ждёт</td></tr>
+            <tr><td><span class="pill no">Заблокирован</span></td><td>Указана причина руками: нет материалов, доступа, стройготовности</td></tr>
+            <tr><td><span class="pill yes">Выполнен</span></td><td>Все задачи блока закрыты</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <strong>Порог</strong> — доля готовности предшественников, при которой блок открывается.
+        По умолчанию 100 %. Снижают, чтобы вести работы параллельно: при 60 % маркировку можно
+        начинать, не дожидаясь последнего метра кабеля.
+      </p>
+      <div class="warn">
+        Ручная причина блокировки <strong>перебивает расчёт</strong>: такой блок красный, даже
+        если все предшественники закрыты. И попадает в отчёт заказчику.
+      </div>
+    </section>
+
+    <!-- ══════ ЗАДАЧА ══════ -->
+    <section id="zadacha">
+      <h2>Жизнь задачи</h2>
+      <figure>
+        <div class="scroller">
+          <svg viewBox="0 0 700 240" role="img"
+               aria-label="Переходы статуса задачи: свободна, назначена, в работе, на проверке, принята; из работы можно уйти на паузу или в блокировку и вернуться; с проверки администратор возвращает задачу в работу с причиной.">
+            <defs>
+              <marker id="w2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path class="hd" d="M 0 0 L 10 5 L 0 10 z"/>
+              </marker>
+            </defs>
+            <rect class="bx" x="20"  y="40" width="100" height="40" rx="3"/><text class="nm" x="70"  y="65">Свободна</text>
+            <rect class="bx" x="165" y="40" width="105" height="40" rx="3"/><text class="nm" x="217" y="65">Назначена</text>
+            <rect class="bk" x="310" y="40" width="100" height="40" rx="3"/><text class="nm" x="360" y="65">В работе</text>
+            <rect class="bx" x="450" y="40" width="110" height="40" rx="3"/><text class="nm" x="505" y="65">На проверке</text>
+            <rect class="bx" x="600" y="40" width="85"  height="40" rx="3"/><text class="nm" x="642" y="65">Принята</text>
+            <rect class="bx" x="165" y="176" width="100" height="38" rx="3"/><text class="nm" x="215" y="200">Пауза</text>
+            <rect class="bx" x="450" y="176" width="130" height="38" rx="3"/><text class="nm" x="515" y="200">Заблокирована</text>
+
+            <g marker-end="url(#w2)">
+              <line class="ln" x1="122" y1="60" x2="161" y2="60"/>
+              <line class="ln" x1="272" y1="60" x2="306" y2="60"/>
+              <line class="ln" x1="412" y1="60" x2="446" y2="60"/>
+              <line class="ln" x1="562" y1="60" x2="596" y2="60"/>
+              <polyline class="ln" points="505,38 505,16 360,16 360,36"/>
+            </g>
+            <g marker-start="url(#w2)" marker-end="url(#w2)">
+              <line class="ln" x1="330" y1="82" x2="220" y2="172"/>
+              <line class="ln" x1="395" y1="82" x2="508" y2="172"/>
+            </g>
+            <text class="lb" x="126" y="34">взять</text>
+            <text class="lb" x="277" y="34">начать</text>
+            <text class="lb" x="418" y="34">завершить</text>
+            <text class="lb" x="566" y="34">принять</text>
+            <text class="lb" x="432" y="10" text-anchor="middle">вернуть с причиной</text>
+            <text class="lb" x="180" y="130" text-anchor="end">пауза / возобновить</text>
+            <text class="lb" x="530" y="130">блокировка / возобновить</text>
+          </svg>
+        </div>
+        <figcaption>
+          Пауза и блокировка <strong>требуют причины</strong> — она пишется в историю и видна
+          администратору. Разница смысловая: пауза — «я ушёл», блокировка — «мне мешают».
+        </figcaption>
+      </figure>
+      <div class="note">
+        Задачу берёт сам монтажник, и только на объекте, куда он назначен. Назначить задачу
+        конкретному человеку администратор не может. Отказаться от взятой — тоже нельзя.
+      </div>
+    </section>
+
+    <!-- ══════ КП ══════ -->
+    <section id="kp">
+      <h2>Загрузка книги КП</h2>
+      <p>
+        Экран <strong>«Загрузка КП»</strong> в кабинете администратора. Выбираете объект или
+        заводите новый, прикладываете <code>.xlsx</code> — и весь состав работ появляется за раз.
+        С телефона это обычный выбор файла.
+      </p>
+      <div class="scroller">
+        <table>
+          <thead><tr><th>Лист книги</th><th>Что берётся</th></tr></thead>
+          <tbody>
+            <tr><td><code>КП</code></td><td>Позиции, единицы, количество, цены, суммы и ИТОГО</td></tr>
+            <tr><td><code>Задачи монтажа</code></td><td>Дерево по номерам «2.1.1», разделы, системы, объёмы, привязка к блокам</td></tr>
+            <tr><td><code>Зависимости</code></td><td>Блоки работ, их предшественники и пороги. Необязателен</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Пустые заготовки подзадач («Подзадача 1.1 — заполняется монтажником») пропускаются:
+        их заводит монтажник по факту.
+      </p>
+      <div class="note">
+        Повторная загрузка <strong>ничего не переписывает</strong> — создаётся ещё один состав
+        работ рядом. Уже отмеченные объёмы не теряются.
+      </div>
+    </section>
+
+    <!-- ══════ ТАБЕЛЬ ══════ -->
+    <section id="tabel">
+      <h2>Табель</h2>
+      <p>
+        Монтажник вносит часы за себя. <strong>Бригадир</strong> — ещё и за бригаду, но только
+        на том объекте, где он бригадир, и только за тех, кто на этот объект назначен.
+      </p>
+      <p>
+        Бригадирство привязано к объекту: на одном человек ведёт табель за всех, на другом —
+        обычный исполнитель.
+      </p>
+      <h3>Выгрузка в Excel</h3>
+      <p>
+        Администратор задаёт период и получает книгу по образцу таблицы компании: семь листов,
+        сводки и отчёты — <strong>живыми формулами</strong>, а не посчитанными числами, поэтому
+        дописанные вручную строки пересчитываются сами.
+      </p>
+      <div class="warn">
+        <strong>Форма принимает только часы больше нуля.</strong> Нулей и минусов (прогул, штраф)
+        внести нельзя, хотя в реальном табеле компании они встречаются. Такие строки заводятся
+        только скриптом импорта, и отредактировать их потом через интерфейс не выйдет.
+      </div>
+    </section>
+
+    <!-- ══════ СКЛАД ══════ -->
+    <section id="sklad">
+      <h2>Склад и техкарты</h2>
+      <p>
+        У каждого объекта свой склад — заводится вместе с объектом. Администратор оформляет
+        приход, списание происходит само при завершении задачи.
+      </p>
+      <p>
+        <strong>Техкарта операции</strong> задаёт норму расхода <strong>на одну единицу работ</strong>,
+        не на всю задачу. Плановый расход считается умножением: норма × объём задачи.
+      </p>
+      <div class="note">
+        При завершении задачи состав формы <strong>проверяется заново</strong>: материал не из
+        техкарты списать нельзя, и остатка должно хватать. Списание и движение пишутся одной
+        операцией — расхождения между «сколько лежит» и «откуда взялось» не возникает.
+      </div>
+      <div class="warn">
+        Списание <strong>необратимо</strong>. Возврата материалов на склад нет: если задачу
+        вернули с проверки, материалы остаются израсходованными — они уже на объекте.
+        Корректировка возможна только новым приходом.
+      </div>
+    </section>
+
+    <!-- ══════ ДЕНЬГИ ══════ -->
+    <section id="dengi">
+      <h2>Взаиморасчёты</h2>
+      <p>
+        Администратор вносит начисления и выплаты по участникам. Баланс = начислено − выплачено.
+      </p>
+      <p>
+        Записи <strong>приватные</strong>: их видит администратор и сам участник — только свои.
+        Кабинета финансов у монтажника пока нет: данные в модели есть, экрана нет.
+      </p>
+    </section>
+
+    <!-- ══════ ДОСТУП ══════ -->
+    <section id="dostup">
+      <h2>Доступ</h2>
+      <p>
+        Пароли хранятся хешем (bcrypt), сессия — подписанный токен в защищённой куке на 7 дней.
+      </p>
+      <h3>Почему увольнение срабатывает сразу</h3>
+      <p>
+        Токен живёт неделю и об увольнении не знает. Поэтому проверка роли по куке ничего не
+        решает: <strong>каждая страница и каждое действие заново читают пользователя из базы</strong>.
+        Уволенного выкидывает на вход при первом же обращении, а не через неделю.
+      </p>
+      <h3>Восстановление пароля</h3>
+      <p>
+        Ссылка на почту, срок 24 часа. В базе лежит только хеш токена. Форма всегда отвечает
+        «письмо отправлено» — иначе по ней можно было бы проверять, зарегистрирован ли человек.
+      </p>
+      <div class="note">
+        Смены пароля из интерфейса нет — только сброс по почте. Для этого у людей должны быть
+        настоящие адреса и должен быть настроен SMTP.
+      </div>
+    </section>
+
+    <!-- ══════ ВЕРСИИ ══════ -->
+    <section id="versii">
+      <h2>Версии и выкат</h2>
+      <p>
+        <strong>Одна версия — один выкат.</strong> Патч растёт при каждом деплое; минор
+        <code>0.2.0</code> — когда меняется то, как люди работают; мажор <code>1.0.0</code> —
+        когда выполнен критерий готовности из паспорта проекта.
+      </p>
+      <p>
+        Версия видна <strong>в правом нижнем углу</strong> на любом экране, включая вход.
+        Открыли сервер, посмотрели в угол — сразу ясно, доехало обновление или нет.
+      </p>
+      <pre>cd /opt/guildofcomfort
+git pull origin claude/company-app-project-xxhilu
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml run --rm migrate</pre>
+      <div class="warn">
+        Состояние держат <strong>два тома</strong>: база и загруженные файлы. Всё остальное
+        пересобирается из образа. Бэкап нужен именно с них — а в инструкции описан только
+        <code>pg_dump</code> базы.
+      </div>
+    </section>
+
+    <!-- ══════ ЧЕГО НЕТ ══════ -->
+    <section id="net">
+      <h2>Чего нет</h2>
+      <p>Перечислено, чтобы документ не создавал ложных ожиданий.</p>
+      <div class="scroller">
+        <table>
+          <thead><tr><th>Возможность</th><th></th><th>Как есть сейчас</th></tr></thead>
+          <tbody>
+            <tr><td>Создание пользователей администратором</td><td><span class="pill no">нет</span></td><td>Регистрируются сами либо заводятся скриптом</td></tr>
+            <tr><td>Смена пароля из интерфейса</td><td><span class="pill no">нет</span></td><td>Только сброс по почте</td></tr>
+            <tr><td>Назначение задачи конкретному монтажнику</td><td><span class="pill no">нет</span></td><td>Только самозахват свободной</td></tr>
+            <tr><td>Отказ от взятой задачи</td><td><span class="pill no">нет</span></td><td>Обратного перехода нет ни у кого</td></tr>
+            <tr><td>Возврат задачи из «Принята»</td><td><span class="pill no">нет</span></td><td>Статус конечный</td></tr>
+            <tr><td>Возврат материалов на склад</td><td><span class="pill no">нет</span></td><td>Только новый приход</td></tr>
+            <tr><td>Кабинет финансов у монтажника</td><td><span class="pill no">нет</span></td><td>Данные есть, экрана нет</td></tr>
+            <tr><td>Отрицательные и нулевые часы</td><td><span class="pill no">нет</span></td><td>Форма требует больше нуля</td></tr>
+            <tr><td>Акты выполненных работ</td><td><span class="pill no">нет</span></td><td>—</td></tr>
+            <tr><td>Отчёт заказчику по блокам</td><td><span class="pill no">нет</span></td><td>Данные есть, экрана нет</td></tr>
+            <tr><td>Фотографии с объектов</td><td><span class="pill part">частично</span></td><td>Хранилище есть, но привязки фото к задачам нет</td></tr>
+            <tr><td>Уведомления на почту</td><td><span class="pill part">частично</span></td><td>Сброс пароля есть; отчёты и расчётка — нет</td></tr>
+            <tr><td>Редактирование справочников</td><td><span class="pill part">частично</span></td><td>Объекты и люди удаляются; операции и материалы — только создаются</td></tr>
+            <tr><td>Экран дерева задач и доски блоков</td><td><span class="pill part">частично</span></td><td>Расчёт готов и проверен, экранов пока нет</td></tr>
+            <tr><td>Row Level Security в Postgres</td><td><span class="pill no">нет</span></td><td>Авторизация на уровне приложения</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ══════ КУДА СМОТРЕТЬ ══════ -->
+    <section id="kuda">
+      <h2>Куда смотреть</h2>
+      <div class="links">
+        <a class="card" href="./README.md"><span class="t">Оглавление документации</span><span class="d">Что где лежит</span></a>
+        <a class="card" href="./user-stories.md"><span class="t">User stories</span><span class="d">44 истории с критериями приёмки</span></a>
+        <a class="card" href="./use-cases.md"><span class="t">Сценарии использования</span><span class="d">12 сквозных сценариев</span></a>
+        <a class="card" href="./story-map.md"><span class="t">Карта историй</span><span class="d">10 активностей, полосы приоритета</span></a>
+        <a class="card" href="./db-schema.html"><span class="t">Схема базы данных</span><span class="d">18 таблиц и связи</span></a>
+        <a class="card" href="../PASSPORT.md"><span class="t">Паспорт проекта</span><span class="d">Состояние, ближайший шаг, границы</span></a>
+        <a class="card" href="../CHANGELOG.md"><span class="t">История версий</span><span class="d">Что и когда выкатывалось</span></a>
+        <a class="card" href="../DEPLOY.md"><span class="t">Развёртывание</span><span class="d">Установка и обновление</span></a>
+      </div>
+      <h3>Интерактивные материалы</h3>
+      <p>
+        Опубликованы отдельно и открываются в браузере: <strong>демо расчёта готовности</strong>
+        на реальных данных КП, <strong>архитектура C1–C4</strong> и
+        <strong>справочник всех 37 операций</strong> с правами и проверками. Ссылки — в переписке
+        по проекту.
+      </p>
+    </section>
+
+    <footer>
+      Собрано по коду 22 августа 2026 года, версия 0.1.1. Описана реализованная
+      функциональность: планов и гипотез здесь нет. Расходится с приложением — значит
+      устарела вики, и её надо пересобрать.
+    </footer>
+
+  </main>
+</div>
