@@ -71,4 +71,11 @@ def edit(entry_id:int,v:Entry,request:Request):
         r=c.execute("UPDATE timesheet SET object_id=%s,work_date=%s,hours=%s WHERE id=%s AND person_id=%s AND approved_at IS NULL RETURNING id",(v.object_id,v.work_date,v.hours,entry_id,p)).fetchone()
         if not r: raise HTTPException(403)
         return {"ok":True}
+@app.delete("/api/entries/{entry_id}")
+def delete_entry(entry_id:int,request:Request):
+    with db() as c:
+        p=identity(request,c)
+        r=c.execute("DELETE FROM timesheet t WHERE id=%s AND ((person_id=%s AND approved_at IS NULL) OR EXISTS(SELECT 1 FROM object_responsibles r WHERE r.object_id=t.object_id AND r.person_id=%s)) RETURNING id",(entry_id,p,p)).fetchone()
+        if not r: raise HTTPException(403,"Нет доступа к удалению записи")
+        return {"ok":True}
 app.mount("/",StaticFiles(directory="/app/frontend",html=True),name="frontend")
