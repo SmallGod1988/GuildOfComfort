@@ -3,8 +3,9 @@
 *{box-sizing:border-box}body{max-width:620px;margin:auto;padding:16px;background:#f2f6f5;color:#183b35;font:15px/1.45 system-ui;font-variant-numeric:tabular-nums}a{color:#086554}header,.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}section,dialog{background:white;border:1px solid #dfeae5;border-radius:18px;padding:15px;margin:12px 0}dialog{margin:auto;width:min(95%,440px);color:inherit}dialog::backdrop{background:#123a3577}h2{font-size:19px;margin:0 0 8px}button,input,select{min-width:0;max-width:100%;font:inherit;font-size:16px;color:inherit;padding:10px;border:0;border-radius:11px;background:#edf3f1;min-height:44px}button{font-weight:600;cursor:pointer;font-size:14px}button:disabled{opacity:.5}select,input:not([type=checkbox]){width:100%;margin:5px 0}label,small{display:block;color:#546961;font-size:13px;margin:5px 0}input[type=checkbox]{vertical-align:middle;min-height:20px;width:20px}summary{cursor:pointer;font-weight:600;padding:9px 0}.primary,.stop{width:100%;background:#086554;color:white;padding:14px;margin:6px 0}.stop{background:#ffe5da;color:#912d16}.timer{font-size:33px;font-weight:700}.line{border-top:1px solid #e4eee9;padding:12px 0}.green{color:#00734e}.pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pair>*{min-width:0}#msg:not(:empty){position:sticky;top:3px;padding:12px;background:#fff0d4;z-index:1;border-radius:10px}.hold{user-select:none;-webkit-touch-callout:none;touch-action:none;background:linear-gradient(90deg,#103e36 var(--done,0%),#08725c 0%)}
 nav{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;padding-top:12px;font-size:14px}nav a{padding:7px 0}header strong{font-size:21px;letter-spacing:-.7px}.pair a{text-align:center;background:#edf3f1;text-decoration:none;border-radius:11px;font-size:14px;padding:12px}.hold small{color:white;margin:1px}#object{font-size:16px}input[type=datetime-local]{appearance:none}
 </style>
-<header><strong>Моя смена</strong><button onclick="load()">Обновить</button><button onclick="signOut()">Выйти</button></header>
+<header><strong>Учёт времени</strong><button onclick="load()">Обновить</button><button onclick="signOut()">Выйти</button></header>
 <nav><a href="/?view=mine">Мои часы</a><a href="/?view=entry">Табель</a><a href="/?view=review" hidden id="review">Проверка</a><a href="/admin.html" hidden id="admin">Админка</a></nav>
+<div class="pair"><button id="personal" onclick="switchView(false)">Моя смена</button><button id="crew" onclick="switchView(true)" hidden>Бригада</button></div>
 <div id="msg" role="status"></div><main></main><dialog></dialog>
 <script>
 const $=q=>document.querySelector(q),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -35,35 +36,77 @@ async function send(action,worker,extra={},o=site){
 function options(a,v){return a.map((n,i)=>'<option value="'+i+'" '+(i===v?'selected':'')+'>'+esc(n)+'</option>').join('')}
 function clock(s){return '<span data-time="'+esc(s)+'"></span>'}
 function tick(){document.querySelectorAll('[data-time]').forEach(x=>{let s=Math.max(0,Math.floor((now()-Date.parse(x.dataset.time))/1000));x.style.color=s>=28800?'#9b4800':'';x.title=s>=28800?'Проверьте время окончания':'';x.textContent=(s>=57600?'Уточните время · ':s>=43200?'Более 12 ч · ':s>=36000?'Продолжаете? · ':s>=28800?'Проверьте · ':'')+[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':')})}
+let crew=false
+function switchView(value){crew=value;filter=0;draw();load()}
 function draw(){
  let d=data,m=d.me,r=d.mine,s=d.sites.find(x=>x.id===site),html=''
  $('#admin').hidden=$('#review').hidden=m!==1
- for(let x of d.disputes||[])html+='<section><h2>Разбор отмены · '+esc(x.full_name)+'</h2>'+esc(x.name)+' · '+fmt(x.started)+' → '+fmt(x.stopped)+'<p>'+esc(x.reason)+'</p><small>Если нужны часы, внесите их отдельно до закрытия периода.</small><button onclick="resolveIssue('+x.id+','+x.worker+','+x.site+')">Записать решение</button></section>'
- if(r){
+ const available=d.sites.some(x=>x.lead)||m===1||d.people?.length||d.rights?.length||d.summary?.length
+ if(!available)crew=false
+ $('#crew').hidden=!available
+ $('#crew').className=crew?'primary':''
+ $('#personal').className=crew?'':'primary'
+ if(crew&&d.running){
+ html+='<section><h2>Сейчас на смене · '+d.running.length+'</h2>'
+ for(const obj of d.sites){
+ const rows=d.running.filter(x=>x.site===obj.id)
+ if(rows.length)html+='<div class="line"><button onclick="filter=0;load('+obj.id+')">'+esc(obj.name)+' ›</button>'+rows.map(x=>'<p class="row">'+esc(x.full_name)+clock(x.started)+'</p>').join('')+'</div>'
+ }
+ html+='</section>'
+ }
+ if(crew)for(let x of d.disputes||[])html+='<section><h2>Разбор отмены · '+esc(x.full_name)+'</h2>'+esc(x.name)+' · '+fmt(x.started)+' → '+fmt(x.stopped)+'<p>'+esc(x.reason)+'</p><small>Если нужны часы, внесите их отдельно до закрытия периода.</small><button onclick="resolveIssue('+x.id+','+x.worker+','+x.site+')">Записать решение</button></section>'
+ if(!crew&&r){
  html+='<section><small>Моя смена · с '+fmt(r.started)+' МСК</small><h2>'+esc(r.name)+'</h2><div class="timer">'+clock(r.started)+'</div>'
  if(!r.acknowledged&&r.starter!==m)html+='<p>Смена запущена за вас.</p><button onclick="ack()">Всё верно</button>'
  html+='<button class="stop" onclick="finish()">Завершить смену</button><button onclick="cancelShift()">Ошибочный запуск</button></section>'
  }
  if(!s){$('main').innerHTML=html+'<section>Нет доступных объектов. Обратитесь к администратору.</section>';tick();return}
+ if(crew||!r){
  html+='<section><h2>Объект</h2><select id="object" onchange="filter=0;load(+this.value)">'+d.sites.map(o=>'<option value="'+o.id+'" '+(site===o.id?'selected':'')+'>'+esc(o.name)+(o.closed?' · закрыт':'')+'</option>').join('')+'</select>'
- if(d.summary?.length)html+='<details><summary>На смене по объектам</summary>'+d.summary.map(z=>'<p>'+esc(d.sites.find(o=>o.id===z.site)?.name)+' · '+z.running+' из '+z.total+'</p>').join('')+'</details>'
+ if(crew&&d.summary?.length)html+='<details><summary>На смене по объектам</summary>'+d.summary.map(z=>'<p>'+esc(d.sites.find(o=>o.id===z.site)?.name)+' · '+z.running+' из '+z.total+'</p>').join('')+'</details>'
  if(d.sites.some(o=>o.lat!=null&&!o.closed))html+='<button onclick="locate()">◎ Найти рядом</button>'
- if(!s.closed&&!r)html+=startBtn(m,s.name)+'<small>Внести вручную</small><div class="pair"><button id="manualTime" onclick="manual('+m+')">Время</button><a id="manualHours" href="/?view=entry&site='+site+'">Часы</a></div>'
- if(s.closed&&!r)html+='<small>Объект закрыт. Выберите открытый объект.</small>' 
+ if(!crew&&!s.closed&&!r)html+=startBtn(m,s.name)+'<small>Внести вручную</small><div class="pair"><button id="manualTime" onclick="manual('+m+')">Время</button><a id="manualHours" href="/?view=entry&site='+site+'">Часы</a></div>'
+ if(!crew&&s.closed&&!r)html+='<small>Объект закрыт. Выберите открытый объект.</small>' 
  html+='</section>'
+ }
+ if(!crew){$('main').innerHTML=html;tick();return}
  if(m===1)html+='<section><details><summary>Назначения и видимость</summary>'+d.people.map(p=>'<div class="line">'+esc(p.full_name)+'<select onchange="send(\'assign\','+p.id+',{value:+this.value})">'+options(['Нет доступа','Монтажник','Бригадир'],p.lead==null?0:p.lead?2:1)+'</select><label>Видимость на назначенных объектах<select onchange="send(\'visibility\','+p.id+',{value:+this.value})">'+options(['0 · Только я','1 · Статусы выбранного объекта','2 · Статусы по объектам','3 · Таймеры и история'],p.lvl)+'</select></label></div>').join('')+'<label>Широта<input id="lat" value="'+(s.lat??'')+'"></label><label>Долгота<input id="lon" value="'+(s.lon??'')+'"></label><label><input id="closed" type="checkbox" '+(s.closed?'checked':'')+'> Закрыть объект</label><button onclick="saveSite()">Сохранить объект</button></details></section>'
  let pool=d.people.filter(p=>p.lead!=null)
  if(!s.closed&&right('lead'))html+='<section><details><summary>Ответственный и передача полномочий</summary><small>Личная смена для управления не нужна.</small><label>Ответственный сегодня<select onchange="send(\'duty\',+this.value)"><option disabled selected>Назначить</option>'+pool.filter(p=>p.lead||p.id===1).map(p=>'<option value="'+p.id+'">'+esc(p.full_name)+'</option>').join('')+'</select></label><label>Кому передать<select id="recipient">'+pool.filter(p=>!p.lead&&p.id!==1).map(p=>'<option value="'+p.id+'">'+esc(p.full_name)+'</option>').join('')+'</select></label>'+Object.entries(actions).map(([k,n],i)=>'<label><input class="perm" type="checkbox" value="'+k+'" '+(i<2?'checked':'')+'> '+n+'</label>').join('')+'<label>До · МСК<input id="until" type="datetime-local" value="'+msk(now()+8*3600000)+'"></label><button class="primary" onclick="delegate()">Передать</button>'+d.grants.map(g=>'<p>'+nameOf(g.worker)+' до '+fmt(g.until_at)+'<small>'+g.rights.map(k=>actions[k]).join(', ')+'</small><button onclick="send(\'revoke\','+g.worker+')">Отозвать</button></p>').join('')+'</details></section>'
- if(pool.length)html+='<section><h2>Бригада · '+pool.filter(p=>p.status==='На смене').length+' из '+pool.length+'</h2><small>Ответственный сегодня · '+(d.duty?nameOf(d.duty.worker):'не назначен')+'</small><select onchange="filter=+this.value;draw()">'+options(['Все','На смене','Вне смены'],filter)+'</select>'+pool.filter(p=>!filter||p.status===(filter===1?'На смене':'Вне смены')).map(p=>{
- let h='<div class="line"><div class="row"><b>'+esc(p.full_name)+'</b><span class="green">'+p.status+'</span></div><small>'+(p.lead?'Бригадир':'Монтажник')+' '+(p.started?clock(p.started):'')+'</small>'
+ if(!s.closed&&right('start')&&pool.some(p=>p.id!==m&&p.status==='Вне смены'))html+='<button class="primary" onclick="groupStart()">Начать смену нескольким</button>'
+ if(pool.length)html+='<section><h2>Бригада · '+pool.filter(p=>p.status==='На смене').length+' из '+pool.length+'</h2><small>Ответственный сегодня · '+(d.duty?nameOf(d.duty.worker):'не назначен')+'</small><select onchange="filter=+this.value;draw()">'+options(['Все','На смене','Вне смены','На другом объекте'],filter)+'</select>'+pool.filter(p=>!filter||p.status===['','На смене','Вне смены','На другом объекте'][filter]).map(p=>{
+ let h='<div class="line"><div class="row"><b>'+esc(p.full_name)+'</b><span class="green">'+(esc(d.sites.find(x=>x.id===p.other_site)?.name)||p.status)+'</span></div><small>'+(p.lead?'Бригадир':'Монтажник')+' '+(p.started?clock(p.started):'')+'</small>'
  if(!s.closed&&p.id!==m){
  if(p.started&&right('stop'))h+='<button onclick="cancelOther('+p.id+')">Отменить запуск</button>'+'<button onclick="finish('+p.id+')">Завершить</button>'
- if(!p.started&&right('start'))h+=startBtn(p.id,p.full_name)
+ if(p.status==='Вне смены'&&right('start'))h+=startBtn(p.id,p.full_name)
  if(right('write'))h+='<button onclick="manual('+p.id+')">Внести время</button>'
  }
  return h+'</div>'}).join('')+'</section>'
  if(d.entries.length)html+='<section><details><summary>Записи объекта · последние 100</summary>'+d.entries.map(e=>'<div class="line">'+nameOf(e.person_id)+' · '+e.work_date+' · '+esc(e.hours)+' ч<br>'+(e.approved_at?'Принято':e.reviewer?'Проверено':right('check')&&e.person_id!==m?'<button onclick="send(\'check\','+e.person_id+',{value:'+e.id+',revision:'+e.revision+'})">Проверить</button>':'На проверке')+'</div>').join('')+'</details></section>'
  $('main').innerHTML=html;tick()
+}
+function groupStart(){
+ const free=data.people.filter(p=>p.lead!=null&&p.id!==data.me&&p.status==='Вне смены')
+ const obj=data.sites.find(s=>s.id===site)
+ box.innerHTML='<h2>'+esc(obj.name)+'</h2>Отметьте тех, кто пришёл'+free.map(p=>'<label><input type="checkbox" value="'+p.id+'"> '+esc(p.full_name)+'</label>').join('')+'<button class="primary" id="begin">Начать выбранным</button><button id="back">Назад</button>'
+ box.oninput=null
+ $('#back').onclick=()=>box.close()
+ $('#begin').onclick=async()=>{
+ if(busy)return
+ const ids=[...box.querySelectorAll('input:checked')].map(x=>+x.value)
+ if(!ids.length)return alert('Выберите сотрудников')
+ busy=true
+ const errors=[]
+ try{
+ for(const worker of ids){
+ try{await api('',{action:'start',worker,site:obj.id})}
+ catch(e){errors.push(nameOf(worker)+' — '+e.message)}
+ }
+ box.close()
+ await load(site,'Запущено: '+(ids.length-errors.length)+' из '+ids.length+'. '+errors.join(' · '))
+ }finally{busy=false}
+ }
+ box.showModal()
 }
 function resolveIssue(value,worker,o){let note=prompt('Укажите решение по отмене. Часы автоматически не начисляются.');if(note?.trim())send('resolve',worker,{value,note},o)}
 function saveSite(){let val=id=>$(id).value.trim()?Number($(id).value.replace(',','.')):null;send('site',1,{lat:val('#lat'),lon:val('#lon'),value:+$('#closed').checked})}
