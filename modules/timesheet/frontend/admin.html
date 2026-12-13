@@ -358,33 +358,8 @@
         }
       }
       if (tab === "access") {
-        let p = select(f, "Сотрудник", data.people, "full_name"),
-          o = select(f, "Объект", data.objects, "name");
-        submit(f, "Назначить ответственным", async () =>
-          api("/access", "POST", {
-            person_id: Number(p.value),
-            object_id: Number(o.value),
-            enabled: true,
-          }),
-        );
-        for (let a of data.access) {
-          let row = el("article");
-          row.append(
-            el(
-              "span",
-              (data.people.find((x) => x.id === a.person_id)?.full_name ||
-                a.person_id) +
-                " · " +
-                (data.objects.find((x) => x.id === a.object_id)?.name ||
-                  a.object_id),
-            ),
-            button("Снять", async () => {
-              await api("/access", "POST", { ...a, enabled: false });
-              await refresh();
-            }),
-          );
-          c.append(row);
-        }
+        let link=el("a","Назначения, бригадиры и видимость →");
+        link.href="/team.html"; c.append(link);
       }
     }
     run(refresh)();
