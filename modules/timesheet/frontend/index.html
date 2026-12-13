@@ -19,6 +19,12 @@ header button,header a{font-size:13px;padding:7px}header strong{font-size:16px}
 #summary,#duration{font-weight:600;margin:8px 0}
 #entry{padding:15px;background:white;border-radius:16px}
 #login h2{margin-bottom:15px}
+#roster label{display:flex;align-items:center;color:#183b35;font-size:15px;min-height:38px;gap:6px;cursor:pointer}
+#roster input[type=checkbox]{accent-color:#086554;flex-shrink:0}
+.bulk{position:sticky;top:59px;background:#fff;padding:6px 0 12px;border-bottom:1px solid #dfeae5;z-index:1}
+.bulk button{flex:1;background:#086554;color:white;padding:10px 5px}
+#batchStop{background:#923d29}.oneStart{background:#dcf4ea;color:#075e50}
+dialog{max-height:90dvh;overflow:auto}dialog ul{max-height:35dvh;overflow:auto}
 </style>
 <p id="error" role="alert"></p>
 <section id="login">
@@ -134,20 +140,85 @@ function draw(){
  if(s.closed&&!r&&!team)html+='<small>Объект закрыт. Выберите открытый объект.</small>' 
  html+='</section>'
  if(!team){$('main').innerHTML=html;tick();return}
- if(m===1)html+='<section><details><summary>Назначения и видимость</summary>'+d.people.map(p=>'<div class="line">'+esc(p.full_name)+'<select onchange="send(\'assign\','+p.id+',{value:+this.value})">'+options(['Нет доступа','Монтажник','Бригадир'],p.lead==null?0:p.lead?2:1)+'</select><label>Видимость на назначенных объектах<select onchange="send(\'visibility\','+p.id+',{value:+this.value})">'+options(['0 · Только я','1 · Статусы выбранного объекта','2 · Статусы по объектам','3 · Таймеры и история'],p.lvl)+'</select></label></div>').join('')+'<label>Широта<input id="lat" value="'+(s.lat??'')+'"></label><label>Долгота<input id="lon" value="'+(s.lon??'')+'"></label><label><input id="closed" type="checkbox" '+(s.closed?'checked':'')+'> Закрыть объект</label><button onclick="saveSite()">Сохранить объект</button></details></section>'
  let pool=d.people.filter(p=>p.lead!=null)
+ html+=roster(pool,s)
+ if(m===1)html+='<section><details><summary>Назначения и видимость</summary>'+d.people.map(p=>'<div class="line">'+esc(p.full_name)+'<select onchange="send(\'assign\','+p.id+',{value:+this.value})">'+options(['Нет доступа','Монтажник','Бригадир'],p.lead==null?0:p.lead?2:1)+'</select><label>Видимость на назначенных объектах<select onchange="send(\'visibility\','+p.id+',{value:+this.value})">'+options(['0 · Только я','1 · Статусы выбранного объекта','2 · Статусы по объектам','3 · Таймеры и история'],p.lvl)+'</select></label></div>').join('')+'<label>Широта<input id="lat" value="'+(s.lat??'')+'"></label><label>Долгота<input id="lon" value="'+(s.lon??'')+'"></label><label><input id="closed" type="checkbox" '+(s.closed?'checked':'')+'> Закрыть объект</label><button onclick="saveSite()">Сохранить объект</button></details></section>'
  if(!s.closed&&right('lead'))html+='<section><details><summary>Ответственный и передача полномочий</summary><small>Личная смена для управления не нужна.</small><label>Ответственный сегодня<select onchange="send(\'duty\',+this.value)"><option disabled selected>Назначить</option>'+pool.filter(p=>p.lead||p.id===1).map(p=>'<option value="'+p.id+'">'+esc(p.full_name)+'</option>').join('')+'</select></label><label>Кому передать<select id="recipient">'+pool.filter(p=>!p.lead&&p.id!==1).map(p=>'<option value="'+p.id+'">'+esc(p.full_name)+'</option>').join('')+'</select></label>'+Object.entries(actions).map(([k,n],i)=>'<label><input class="perm" type="checkbox" value="'+k+'" '+(i<2?'checked':'')+'> '+n+'</label>').join('')+'<label>До · МСК<input id="until" type="datetime-local" value="'+msk(now()+8*3600000)+'"></label><button class="primary" onclick="delegate()">Передать</button>'+d.grants.map(g=>'<p>'+nameOf(g.worker)+' до '+fmt(g.until_at)+'<small>'+g.rights.map(k=>actions[k]).join(', ')+'</small><button onclick="send(\'revoke\','+g.worker+')">Отозвать</button></p>').join('')+'</details></section>'
- if(pool.length)html+='<section><h2>Бригада · '+pool.filter(p=>p.status==='На смене').length+' из '+pool.length+'</h2><small>Ответственный сегодня · '+(d.duty?nameOf(d.duty.worker):'не назначен')+'</small><select onchange="filter=+this.value;draw()">'+options(['Все','На смене','Вне смены'],filter)+'</select>'+pool.filter(p=>!filter||p.status===(filter===1?'На смене':'Вне смены')).map(p=>{
- let h='<div class="line"><div class="row"><b>'+esc(p.full_name)+'</b><span class="green">'+p.status+'</span></div><small>'+(p.lead?'Бригадир':'Монтажник')+' '+(p.started?clock(p.started):'')+'</small>'
- if(!s.closed&&p.id!==m){
- if(p.started&&right('stop'))h+='<button onclick="cancelOther('+p.id+')">Отменить запуск</button>'+'<button onclick="finish('+p.id+')">Завершить</button>'
- if(!p.started&&right('start'))h+=startBtn(p.id,p.full_name)
- if(right('write'))h+='<button onclick="manual('+p.id+')">Внести время</button>'
- }
- return h+'</div>'}).join('')+'</section>'
  if(d.entries.length)html+='<section><details><summary>Записи объекта · последние 100</summary>'+d.entries.map(e=>'<div class="line">'+nameOf(e.person_id)+' · '+e.work_date+' · '+esc(e.hours)+' ч<br>'+(e.approved_at?'Принято':e.reviewer?'Проверено':right('check')&&e.person_id!==m?'<button onclick="send(\'check\','+e.person_id+',{value:'+e.id+',revision:'+e.revision+'})">Проверить</button>':'На проверке')+'</div>').join('')+'</details></section>'
  $('main').innerHTML=html;tick()
 }
+function roster(pool,s){
+ const m=data.me, here=p=>p.status==='На смене'
+ const shown=pool.filter(p=>!filter||here(p)===(filter===1))
+ const eligible=p=>!s.closed&&p.id!==m&&(here(p)?right('stop')&&p.started:p.status==='Вне смены'&&right('start'))
+ const selected=shown.filter(eligible)
+ let html='<section id="roster"><h2>Бригада · '+pool.filter(here).length+' из '+pool.length+'</h2><small>Ответственный сегодня · '+(data.duty?nameOf(data.duty.worker):'не назначен')+'</small>'
+ if(!s.closed&&(right('start')||right('stop'))){
+  if(!data.mine)html+='<button class="primary" id="startSelf" onclick="confirmStart('+m+')">Начать свою смену</button>'
+  else if(data.mine.site===s.id)html+='<div class="row"><b>Моя смена · '+clock(data.mine.started)+'</b><button onclick="finish()">Завершить свою</button></div>'
+  else html+='<small>Ваша смена идёт на другом объекте.</small>'
+ }
+ html+='<select aria-label="Статус" onchange="filter=+this.value;draw()">'+options(['Все','На смене','Вне смены'],filter)+'</select>'
+ if(selected.length)html+='<div class="bulk"><label><input id="every" type="checkbox" onchange="chooseAll(this.checked)"> Выбрать всех, кроме себя</label><div class="row">'+
+ (selected.some(p=>!here(p))?'<button disabled id="batchStart" onclick="previewBatch(false)">Начать смену</button>':'')+
+ (selected.some(here)?'<button disabled id="batchStop" onclick="previewBatch(true)">Завершить</button>':'')+'</div></div>'
+ for(let p of shown){
+  const check=eligible(p)?'<input type="checkbox" class="pick" value="'+p.id+'" onchange="countPicked()"> ':''
+  html+='<div class="line"><div class="row"><label>'+check+'<b>'+esc(p.full_name)+(p.id===m?' · я':'')+'</b></label><small>'+p.status+'</small></div><small>'+(p.lead?'Бригадир':'Монтажник')+' '+(p.started?clock(p.started):'')+'</small>'
+  if(!s.closed&&p.id!==m){
+   if(eligible(p)&&here(p))html+='<button onclick="finish('+p.id+')">Завершить</button> <button onclick="cancelOther('+p.id+')">Отменить запуск</button> '
+   if(eligible(p)&&!here(p))html+='<button class="oneStart" onclick="confirmStart('+p.id+')">Начать смену</button> '
+   if(right('write'))html+='<button onclick="manual('+p.id+')">Внести время</button>'
+  }
+  html+='</div>'
+ }
+ return html+(shown.length?'':'<small>Нет сотрудников с таким статусом.</small>')+'</section>'
+}
+function confirmStart(id){
+ if(busy)return
+ const who=id===data.me?'Моя смена':nameOf(id)
+ box.innerHTML='<h2>Начать смену?</h2><p>'+who+'<br>'+esc(data.sites.find(o=>o.id===site).name)+'</p><button id="confirmOne" class="primary">Начать сейчас</button><button onclick="box.close()">Назад</button>'
+ const o=site
+ $('#confirmOne').onclick=()=>send('start',id,{},o)
+ box.showModal()
+}
+const picks=()=>[...document.querySelectorAll('.pick')]
+function chooseAll(value){picks().forEach(x=>x.checked=value);countPicked()}
+function countPicked(){
+ const all=picks(),marked=all.filter(x=>x.checked)
+ $('#every').checked=all.length===marked.length
+ $('#every').indeterminate=!!marked.length&&marked.length<all.length
+ for(let stop of [false,true]){
+  let button=$(stop?'#batchStop':'#batchStart')
+  if(!button)continue
+  let n=marked.filter(x=>!!data.people.find(p=>p.id===+x.value).started===stop).length
+  button.disabled=!n
+  button.textContent=(stop?'Завершить':'Начать смену')+' · '+n
+ }
+}
+function previewBatch(stop){
+ const workers=picks().filter(x=>x.checked).map(x=>data.people.find(p=>p.id===+x.value)).filter(p=>!!p.started===stop)
+ if(!workers.length||busy)return
+ const o=site
+ box.innerHTML='<h2>'+(stop?'Завершить смены':'Начать смены')+' · '+workers.length+'</h2><p>'+esc(data.sites.find(s=>s.id===o).name)+'</p><ul>'+workers.map(p=>'<li>'+esc(p.full_name)+'</li>').join('')+'</ul>'+
+ (stop?'<label>Перерыв для каждого, мин<input type="number" min="0" max="1439" id="commonPause" value="0"></label><label>Комментарий<input id="commonNote" maxlength="300"></label><small>У каждого сохранится своё время начала. Часы уйдут на проверку.</small>':'<small>У всех перечисленных смена начнётся одновременно.</small>')+
+ '<button id="confirmBatch" class="primary">'+(stop?'Завершить сейчас':'Начать сейчас')+'</button><button onclick="box.close()">Назад</button>'
+ $('#confirmBatch').onclick=async()=>{
+  if(busy)return
+  busy=true
+  $('#confirmBatch').disabled=true
+  try{
+   const result=await api('/batch',{site:o,action:stop?'stop':'start',workers:workers.map(p=>({worker:p.id,started:p.started||null})),pause:stop?Number($('#commonPause').value):0,note:stop?$('#commonNote').value:''})
+   box.close()
+   await load(site,(stop?'Завершено смен · ':'Начато смен · ')+result.count)
+  }catch(e){
+   box.close()
+   await load(site,e.message+' Сверьте статусы перед повтором.')
+  }finally{busy=false}
+ }
+ box.showModal()
+}
+
 function resolveIssue(value,worker,o){let note=prompt('Укажите решение по отмене. Часы автоматически не начисляются.');if(note?.trim())send('resolve',worker,{value,note},o)}
 function saveSite(){let val=id=>$(id).value.trim()?Number($(id).value.replace(',','.')):null;send('site',1,{lat:val('#lat'),lon:val('#lon'),value:+$('#closed').checked})}
 function delegate(){if(!$('#recipient').value||!$('#until').value)return alert('Укажите сотрудника и срок');send('delegate',+$('#recipient').value,{until:$('#until').value+':00+03:00',rights:[...document.querySelectorAll('.perm:checked')].map(e=>e.value)})}
@@ -174,7 +245,7 @@ function locate(){if(!navigator.geolocation)return toast('Выберите вр�
 },()=>toast('Геолокация недоступна'))}
 setInterval(tick,500)
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!busy&&!btn&&!box.open&&!$('details[open]')&&!document.activeElement.matches('select,input'))load()},60000)
+setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!busy&&!btn&&!$('.pick:checked')&&!box.open&&!$('details[open]')&&!document.activeElement.matches('select,input'))load()},60000)
 
 </script>
 <script>
