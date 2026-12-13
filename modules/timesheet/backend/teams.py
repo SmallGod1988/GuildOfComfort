@@ -68,6 +68,12 @@ def team(request:Request,site:int=0):
         result.update(rights=rights,lvl=lvl,people=[],grants=[],entries=[])
         if lvl>=2:
             result['summary']=c.execute("SELECT m.site,count(*) total,count(r.worker) running FROM crew_members m LEFT JOIN crew_runs r ON r.worker=m.worker AND r.site=m.site WHERE m.site=ANY(%s) GROUP BY m.site",([s['id'] for s in sites],)).fetchall()
+        managed=[s['id'] for s in sites if p==1 or s['lead']]
+        if managed:
+            result['running']=c.execute('''SELECT r.site,r.worker,u.full_name,r.started
+              FROM crew_runs r JOIN persons u ON u.id=r.worker
+              JOIN crew_members m ON m.worker=r.worker AND m.site=r.site
+              WHERE r.site=ANY(%s) ORDER BY r.site,u.full_name''',(managed,)).fetchall()
         if lvl or rights:
             people=c.execute('''SELECT u.id,u.full_name,m.lead,coalesce(v.lvl,1) lvl,
                r.started,r.site active FROM persons u LEFT JOIN crew_members m ON m.worker=u.id AND m.site=%s
@@ -78,7 +84,12 @@ def team(request:Request,site:int=0):
                     u.pop('lvl')
                 if u['active']!=site or (not rights and lvl<3 and u['id']!=p):
                     u.pop('started')
-                u['status']='На смене' if u.pop('active')==site else 'Вне смены'
+                active=u.pop('active')
+                u['status']='На смене' if active==site else 'Вне смены'
+                if active and active!=site and rights and u['lead'] is not None:
+                    u['status']='На другом объекте'
+                    if active in managed:
+                        u['other_site']=active
             result['people']=people
         if 'lead' in rights:
             result['grants']=c.execute('SELECT worker,rights,until_at FROM crew_grants WHERE site=%s AND issuer=%s AND until_at>now()',(site,p)).fetchall()
