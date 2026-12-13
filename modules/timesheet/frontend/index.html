@@ -1,14 +1,555 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ГК · Табель</title><style>
-*{box-sizing:border-box}body{font:16px system-ui;background:#f5f5f5;color:#202124;margin:0}main{max-width:480px;margin:auto;background:white;min-height:100vh;padding:20px}h1{font-size:24px}button,input,select{font:inherit;border:1px solid #ccc;border-radius:12px;padding:12px;background:white;color:inherit}input,select{width:100%}button{cursor:pointer}button.primary{background:#202124;color:white;width:100%;margin-top:16px}label{display:block;margin:14px 0 6px}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.stats{display:flex;gap:24px;padding:18px 0}.stats strong{display:block;font-size:30px}.muted{color:#666;font-size:13px}.record{border:1px solid #ddd;border-radius:12px;padding:14px;margin:12px 0}.active{background:#202124;color:white}#error{color:#b42318;white-space:pre-wrap} [hidden]{display:none!important}
-</style><main><h1>◷ ГК · Табель</h1><p id="error" role="alert"></p><section id="login"><form id="loginForm"><label>Логин</label><input id="username" autocomplete="username" required><label>Пароль</label><input id="password" type="password" autocomplete="current-password" required><button class="primary">Войти</button></form></section><section id="app" hidden><div class="row"><strong id="me"></strong><button id="logout">Выйти</button></div><div class="stats"><div>Мои часы<strong id="total">0 ч</strong></div><div>Подтверждено<strong id="confirmed" style="color:#16803c">0 ч</strong></div></div><nav class="row"><button id="entryTab">Внести часы</button><button id="mineTab">Мои часы</button><button id="reviewTab" hidden>Проверка</button></nav><form id="entry"><label>Дата</label><input type="date" id="day" required><div id="personField" hidden><label>За кого вносим часы</label><select id="person"></select></div><label>Объект</label><select id="object" required></select><label>Количество часов</label><div class="row"><button type="button" id="minus">−</button><input id="hours" type="number" min=".01" max="24" step=".01" value="8" required><button type="button" id="plus">+</button></div><div class="row" style="margin-top:10px" id="quick"></div><button class="primary" id="save">Сохранить часы</button></form><section id="records" hidden></section></section></main><script>
-const $=id=>document.getElementById(id);let ctx,tab='entry',editing=null;
-async function api(path,method='GET',body){const r=await fetch('/api/'+path,{method,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok){const e=await r.json().catch(()=>({}));throw Error(typeof e.detail==='string'?e.detail:'Ошибка '+r.status)}return r.json()}
-function run(fn){return async e=>{if(e)e.preventDefault();$('error').textContent='';try{await fn(e)}catch(err){$('error').textContent=err.message}}}
-function options(el,items,key){el.replaceChildren(...items.map(x=>new Option(x[key],x.id)))}
-function today(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
-function reset(){editing=null;$('day').value=today();$('hours').value=8;$('person').value=ctx.me.id;$('save').textContent='Сохранить часы';filterObjects()}
-function filterObjects(){const old=$('object').value;options($('object'),ctx.objects.filter(o=>Number($('person').value)===ctx.me.id||ctx.managed.includes(o.id)),'name');if([...$('object').options].some(o=>o.value===old))$('object').value=old}
-async function start(){ctx=await api('context');$('login').hidden=true;$('app').hidden=false;$('me').textContent=ctx.me.full_name;$('reviewTab').hidden=!ctx.managed.length;$('personField').hidden=!ctx.managed.length;options($('person'),ctx.managed.length?ctx.people:[ctx.me],'full_name');reset();await show('entry')}
-async function show(t){tab=t;$('entry').hidden=t!=='entry';$('records').hidden=t==='entry';for(const k of ['entry','mine','review'])$(k+'Tab').classList.toggle('active',k===t);const mine=await api('entries');$('total').textContent=mine.reduce((s,r)=>s+Number(r.hours),0)+' ч';$('confirmed').textContent=mine.filter(r=>r.approved_at).reduce((s,r)=>s+Number(r.hours),0)+' ч';if(t==='entry')return;const rows=t==='review'?await api('entries?review=true'):mine;$('records').replaceChildren();if(!rows.length)$('records').textContent='Пока нет записей';for(const r of rows){const box=document.createElement('article');box.className='record';for(const [v,cls] of [[r.full_name+' · '+r.hours+' ч',''],[r.work_date+' · '+r.object_name,'muted'],[r.approved_at?'Подтверждено':'Ожидает подтверждения','muted']]){const p=document.createElement('p');p.className=cls;p.textContent=v;box.append(p)}if(!r.approved_at){const b=document.createElement('button');b.textContent=t==='review'?'Подтвердить':'Исправить';b.onclick=run(async()=>{if(t==='review'){await api('entries/'+r.id+'/approve','POST');await show(t)}else{editing=r.id;$('person').value=ctx.me.id;filterObjects();$('object').value=r.object_id;$('day').value=r.work_date;$('hours').value=r.hours;$('save').textContent='Сохранить изменения';await show('entry')}});box.append(b)}if((r.person_id===ctx.me.id&&!r.approved_at)||ctx.managed.includes(r.object_id)){const del=document.createElement('button');del.type='button';del.textContent='Удалить часы';del.style.cssText='color:#b42318;margin-left:8px;margin-top:8px';del.onclick=run(async()=>{if(!confirm('Удалить запись: '+r.full_name+' · '+r.work_date+' · '+r.hours+' ч?'))return;del.disabled=true;try{await api('entries/'+r.id,'DELETE');await show(t)}finally{del.disabled=false}});box.append(del)}$('records').append(box)}}
-$('loginForm').onsubmit=run(async()=>{await api('login','POST',{username:$('username').value,password:$('password').value});$('password').value='';await start()});$('logout').onclick=run(async()=>{await api('logout','POST');location.reload()});$('person').onchange=filterObjects;for(const t of ['entry','mine','review'])$(t+'Tab').onclick=run(async()=>{if(t==='entry')reset();await show(t)});$('minus').onclick=()=>$('hours').value=Math.max(.5,Number($('hours').value)-.5);$('plus').onclick=()=>$('hours').value=Math.min(24,Number($('hours').value)+.5);for(const h of [4,6,8,10,12]){const b=document.createElement('button');b.type='button';b.textContent=h+' ч';b.onclick=()=>$('hours').value=h;$('quick').append(b)}$('entry').onsubmit=run(async()=>{const v={person_id:Number($('person').value),object_id:Number($('object').value),work_date:$('day').value,hours:Number($('hours').value)};$('save').disabled=true;try{await api(editing?'entries/'+editing:'entries',editing?'PUT':'POST',v);reset();await show(v.person_id===ctx.me.id?'mine':'review')}finally{$('save').disabled=false}});start().catch(()=>{});
-</script></html>
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>ГК · Табель</title
+  ><style>
+    .record,
+    .stats {
+      overflow-wrap: anywhere;
+    }
+    .stats {
+      flex-wrap: wrap;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font: 16px system-ui;
+      background: #f5f5f5;
+      color: #202124;
+      margin: 0;
+    }
+    main {
+      max-width: 480px;
+      margin: auto;
+      background: white;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    h1 {
+      font-size: 24px;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      border: 1px solid #ccc;
+      border-radius: 12px;
+      padding: 12px;
+      background: white;
+      color: inherit;
+    }
+    input,
+    select {
+      width: 100%;
+    }
+    button {
+      cursor: pointer;
+    }
+    button.primary {
+      background: #202124;
+      color: white;
+      width: 100%;
+      margin-top: 16px;
+    }
+    label {
+      display: block;
+      margin: 14px 0 6px;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .row > * {
+      flex: 1;
+    }
+    .stats {
+      display: flex;
+      gap: 24px;
+      padding: 18px 0;
+    }
+    .stats strong {
+      display: block;
+      font-size: 30px;
+    }
+    .muted {
+      color: #666;
+      font-size: 13px;
+    }
+    .record {
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      padding: 14px;
+      margin: 12px 0;
+    }
+    .active {
+      background: #202124;
+      color: white;
+    }
+    #error {
+      color: #b42318;
+      white-space: pre-wrap;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    .row > * {
+      min-width: 0;
+    }
+    button {
+      padding: 10px;
+    }
+    button:disabled {
+      opacity: 0.55;
+    }
+    #error:not(:empty) {
+      position: sticky;
+      top: 0;
+      background: #fff2eb;
+      padding: 10px;
+      z-index: 3;
+    }
+    #quick {
+      flex-wrap: wrap;
+    }
+    #quick button {
+      padding: 9px 3px;
+    }
+    article button {
+      margin: 4px;
+    }
+    #summary {
+      padding-top: 12px;
+    }
+    #me {
+      overflow-wrap: anywhere;
+    }
+    input {
+      min-width: 0;
+    }
+  </style>
+  <main>
+    <h1>◷ ГК · Табель</h1>
+    <p id="error" role="alert"></p>
+    <section id="login">
+      <form id="loginForm">
+        <label>Логин</label
+        ><input id="username" autocomplete="username" required /><label
+          >Пароль</label
+        ><input
+          id="password"
+          type="password"
+          autocomplete="current-password"
+          required
+        /><button class="primary">Войти</button>
+      </form>
+    </section>
+    <section id="app" hidden>
+      <div class="row">
+        <strong id="me"></strong
+        ><a id="adminLink" href="/admin.html" hidden>Админка</a
+        ><button id="logout">Выйти</button>
+      </div>
+      <div class="stats">
+        <div>Мои часы<strong id="total">0 ч</strong></div>
+        <div>
+          Подтверждено<strong id="confirmed" style="color: #16803c">0 ч</strong>
+        </div>
+      </div>
+      <nav class="row">
+        <button id="entryTab">Внести часы</button
+        ><button id="mineTab">Мои часы</button
+        ><button id="reviewTab" hidden>Проверка</button>
+      </nav>
+      <form id="entry">
+        <p id="draft" class="muted"></p>
+        <label>Дата</label><input type="date" id="day" required />
+        <div id="personField" hidden>
+          <label>За кого вносим часы</label
+          ><select id="person"></select>
+        </div>
+        <label>Объект</label
+        ><select id="object" required></select
+        ><label>Количество часов</label>
+        <div class="row">
+          <button type="button" id="minus">−</button
+          ><input
+            id="hours"
+            type="number"
+            min=".01"
+            max="24"
+            step=".01"
+            value="8"
+            required
+          /><button type="button" id="plus">+</button>
+        </div>
+        <p class="muted" id="duration"></p>
+        <div class="row" style="margin-top: 10px" id="quick"></div>
+        <button class="primary" id="save">Сохранить часы</button>
+      </form>
+      <div id="filters" hidden>
+        <label>Период</label
+        ><select id="range">
+          <option value="all">Всё время</option>
+          <option value="week">Эта неделя</option>
+          <option value="month">Этот месяц</option>
+          <option value="custom">Выбрать месяц</option></select
+        ><input id="month" type="month" hidden />
+        <div id="summary"></div>
+      </div>
+      <section id="records" hidden></section>
+    </section>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let ctx,
+      tab = "entry",
+      editing = null;
+    async function api(path, method = "GET", body) {
+      const r = await fetch("/api/" + path, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      if (!r.ok) {
+        const e = await r.json().catch(() => ({}));
+        if (e.detail?.code === "duplicate" && !body.confirm_duplicate) {
+          if (confirm(e.detail.message))
+            return api(path, method, { ...body, confirm_duplicate: true });
+          throw Error("Вторая запись не добавлена");
+        }
+        throw Error(
+          typeof e.detail === "string"
+            ? e.detail
+            : r.status === 422
+              ? "Проверьте поля или обновите страницу"
+              : "Ошибка " + r.status,
+        );
+      }
+      return r.json();
+    }
+    function run(fn) {
+      return async (e) => {
+        if (e) e.preventDefault();
+        $("error").textContent = "";
+        try {
+          await fn(e);
+        } catch (err) {
+          $("error").textContent =
+            err instanceof TypeError
+              ? "Нет ответа сервера. Проверьте связь и повторите действие."
+              : err.message;
+        }
+      };
+    }
+    function options(el, items, key) {
+      el.replaceChildren(...items.map((x) => new Option(x[key], x.id)));
+    }
+    let token,
+      key,
+      seq = 0,
+      busy = false;
+    const today = () =>
+      new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Moscow" }).format(
+        new Date(),
+      );
+    const manager = () => ctx.me.id === 1 || ctx.managed.length;
+    function duration() {
+      const n = Math.round(60 * Number($("hours").value));
+      $("duration").textContent =
+        Math.floor(n / 60) + " ч " + (n % 60) + " мин · полчаса = 0,5 ч";
+    }
+    function objects(value = "") {
+      options(
+        $("object"),
+        ctx.objects.filter(
+          (o) =>
+            Number($("person").value) === ctx.me.id ||
+            ctx.me.id === 1 ||
+            ctx.managed.includes(o.id),
+        ),
+        "name",
+      );
+      $("object").prepend(new Option("Выберите объект", ""));
+      $("object").value = value;
+    }
+    function reset(d = {}) {
+      editing = d.editing || null;
+      token = d.token || crypto.randomUUID();
+      $("day").max = today();
+      $("day").value = d.work_date ?? today();
+      $("hours").value = d.hours ?? 8;
+      $("person").value = d.person_id ?? ctx.me.id;
+      $("person").disabled = !!editing;
+      $("save").textContent = editing
+        ? "Сохранить изменения"
+        : "Сохранить часы";
+      $("draft").textContent = d.token ? "Черновик восстановлен" : "";
+      objects(d.object_id);
+      duration();
+    }
+    function values() {
+      return {
+        person_id: Number($("person").value),
+        object_id: Number($("object").value),
+        work_date: $("day").value,
+        hours: $("hours").value,
+      };
+    }
+    function draft() {
+      duration();
+      try {
+        localStorage.setItem(
+          key,
+          JSON.stringify({ ...values(), editing, token }),
+        );
+        $("draft").textContent = "Черновик сохранён на устройстве";
+      } catch {
+        $("draft").textContent = "Хранилище недоступно. Не закрывайте страницу";
+      }
+    }
+    function read() {
+      try {
+        return JSON.parse(localStorage.getItem(key)) || {};
+      } catch {
+        return {};
+      }
+    }
+    async function start() {
+      ctx = await api("context");
+      key = "gk.draft." + ctx.me.id;
+      $("adminLink").hidden = ctx.me.id !== 1;
+      $("login").hidden = true;
+      $("app").hidden = false;
+      $("me").textContent = ctx.me.full_name;
+      $("reviewTab").hidden = !manager();
+      $("personField").hidden = !manager();
+      options($("person"), manager() ? ctx.people : [ctx.me], "full_name");
+      $("person").required = true;
+      $("month").value = today().slice(0, 7);
+      reset(read());
+      await show("entry");
+    }
+    const sum = (rows) =>
+      rows.reduce(
+        (s, r) => s + (r.reason ? 0 : Math.round(Number(r.hours) * 100)),
+        0,
+      ) /
+        100 +
+      " ч";
+    function period(r) {
+      const mode = $("range").value;
+      if (mode === "all") return true;
+      if (mode === "week") {
+        let d = new Date(today());
+        d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+        return (
+          r.work_date >= d.toISOString().slice(0, 10) && r.work_date <= today()
+        );
+      }
+      return r.work_date.startsWith(
+        mode === "month" ? today().slice(0, 7) : $("month").value,
+      );
+    }
+    async function show(t) {
+      const id = ++seq;
+      tab = t;
+      $("entry").hidden = t !== "entry";
+      $("records").hidden = $("filters").hidden = t === "entry";
+      for (const k of ["entry", "mine", "review"])
+        $(k + "Tab").classList.toggle("active", k === t);
+      $("records").replaceChildren();
+      $("summary").textContent = "";
+      const mine = await api("entries");
+      if (id !== seq) return;
+      $("total").textContent = sum(mine);
+      $("confirmed").textContent = sum(mine.filter((r) => r.approved_at));
+      if (t === "entry") return;
+      const rows = (
+        t === "review" ? await api("entries?review=true") : mine
+      ).filter(period);
+      if (id !== seq) return;
+      $("summary").textContent =
+        "За период " +
+        sum(rows) +
+        " · подтверждено " +
+        sum(rows.filter((r) => r.approved_at));
+      if (!rows.length) $("records").textContent = "Пока нет записей";
+      for (const r of rows) {
+        const box = document.createElement("article");
+        box.className = "record";
+        function line(s) {
+          const p = document.createElement("p");
+          p.textContent = s;
+          box.append(p);
+        }
+        function btn(s, fn) {
+          const b = document.createElement("button");
+          b.textContent = s;
+          b.onclick = run(async () => {
+            b.disabled = true;
+            try {
+              await fn();
+            } finally {
+              b.disabled = false;
+            }
+          });
+          box.append(b);
+        }
+        const own = r.person_id === ctx.me.id,
+          review = t === "review" && !own;
+        line(r.full_name + " · " + r.hours + " ч");
+        line(r.work_date + " · " + r.object_name);
+        line(
+          r.reason
+            ? "Вернули на исправление · " + r.reason
+            : r.approved_at
+              ? "Подтверждено"
+              : "Ожидает подтверждения",
+        );
+        async function act(action, reason = "") {
+          try {
+            await api("entries/" + r.id + action, action ? "POST" : "DELETE", {
+              revision: r.revision,
+              reason,
+            });
+          } finally {
+            if (tab === t) await show(t);
+          }
+        }
+        if (ctx.closed && r.work_date <= ctx.closed) line("Период закрыт");
+        else {
+          if (review && !r.reason) {
+            if (!r.approved_at) btn("Подтвердить", () => act("/approve"));
+            btn("Вернуть", () => {
+              let reason = prompt("Причина возврата сотруднику");
+              if (reason?.trim()) return act("/reject", reason);
+            });
+          }
+          if (own && !r.approved_at && t === "mine")
+            btn("Исправить", () => {
+              if (
+                busy ||
+                (read().token && !confirm("Заменить текущий черновик?"))
+              )
+                return;
+              reset({ ...r, editing: { id: r.id, revision: r.revision } });
+              draft();
+              return show("entry");
+            });
+          if (!r.approved_at && (review || own))
+            btn("Удалить часы", () => {
+              if (
+                confirm(
+                  "Удалить запись? " +
+                    r.full_name +
+                    " · " +
+                    r.object_name +
+                    " · " +
+                    r.work_date +
+                    " · " +
+                    r.hours +
+                    " ч",
+                )
+              )
+                return act("");
+            });
+          if (own && !r.approved_at && manager())
+            line("Ваши часы проверяет другой ответственный");
+        }
+        $("records").append(box);
+      }
+    }
+    $("loginForm").onsubmit = run(async () => {
+      await api("login", "POST", {
+        username: $("username").value,
+        password: $("password").value,
+      });
+      $("password").value = "";
+      await start();
+    });
+    $("logout").onclick = run(async () => {
+      await api("logout", "POST");
+      location.reload();
+    });
+    $("person").onchange = () => {
+      objects();
+      draft();
+    };
+    $("entry").oninput = draft;
+    for (const t of ["entry", "mine", "review"])
+      $(t + "Tab").onclick = run(() => show(t));
+    for (const field of ["range", "month"])
+      $(field).onchange = run(() => {
+        $("month").hidden = $("range").value !== "custom";
+        return show(tab);
+      });
+    function setHours(h) {
+      $("hours").value = Math.min(
+        24,
+        Math.max(0.01, Math.round(h * 100) / 100),
+      );
+      draft();
+    }
+    $("minus").onclick = () => setHours(Number($("hours").value) - 0.5);
+    $("plus").onclick = () => setHours(Number($("hours").value) + 0.5);
+    for (const h of [4, 6, 8, 10, 12]) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = h + " ч";
+      b.onclick = () => setHours(h);
+      $("quick").append(b);
+    }
+    const clear = document.createElement("button");
+    clear.type = "button";
+    clear.textContent = "Сбросить";
+    clear.style.marginTop = "12px";
+    clear.onclick = () => {
+      if (confirm("Сбросить черновик?")) {
+        localStorage.removeItem(key);
+        reset();
+      }
+    };
+    $("entry").append(clear);
+    $("entry").onsubmit = run(async () => {
+      if (busy) return;
+      const v = values();
+      v.hours = Number(v.hours);
+      draft();
+      busy = true;
+      const fields = [...$("entry").elements].filter((x) => !x.disabled);
+      fields.forEach((x) => (x.disabled = true));
+      try {
+        await api(
+          editing ? "entries/" + editing.id : "entries",
+          editing ? "PUT" : "POST",
+          editing ? { ...v, revision: editing.revision } : { ...v, token },
+        );
+        if (read().token === token) localStorage.removeItem(key);
+        reset();
+        $("range").value = "all";
+        $("month").hidden = true;
+        await show(v.person_id === ctx.me.id ? "mine" : "review");
+      } finally {
+        busy = false;
+        fields.forEach((x) => (x.disabled = false));
+      }
+    });
+    window.addEventListener("offline", () => {
+      $("error").textContent =
+        "Нет сети. Можно заполнить черновик. Отправьте его после подключения.";
+    });
+    window.addEventListener("online", () => {
+      $("error").textContent =
+        "Связь восстановлена. Проверьте и отправьте черновик.";
+    });
+    start().catch((e) => {
+      if (e instanceof TypeError)
+        $("error").textContent =
+          "Нет связи с сервером. Обновите страницу после подключения.";
+    });
+  </script>
+</html>

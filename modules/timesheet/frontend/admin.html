@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>ГК · Администрирование</title
+  ><style>
+    h1 {
+      font-size: clamp(20px, 6vw, 32px);
+      overflow-wrap: anywhere;
+    }
+    article {
+      overflow-wrap: anywhere;
+      flex-wrap: wrap;
+    }
+    input,
+    select {
+      min-width: 0;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font: 16px system-ui;
+      background: #f5f5f5;
+      color: #202124;
+      margin: 0;
+    }
+    main {
+      max-width: 640px;
+      margin: auto;
+      background: white;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      background: white;
+      color: inherit;
+    }
+    input,
+    select {
+      width: 100%;
+      margin: 6px 0 12px;
+    }
+    button {
+      cursor: pointer;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 20px 0;
+    }
+    nav button.active,
+    .primary {
+      background: #202124;
+      color: white;
+    }
+    .primary {
+      width: 100%;
+    }
+    article {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid #ddd;
+      padding: 12px 0;
+    }
+    article span {
+      overflow-wrap: anywhere;
+    }
+    label {
+      display: block;
+      margin-top: 8px;
+    }
+    #msg {
+      white-space: pre-wrap;
+    }
+    a {
+      color: inherit;
+    }
+    small {
+      color: #666;
+    }
+  </style>
+  <main>
+    <a href="/">← Табель</a>
+    <h1>Администрирование</h1>
+    <p>
+      <a href="/api/admin/export.xlsx" download
+        >↓ Скачать Excel — весь табель</a
+      >
+    </p>
+    <p id="msg" role="status"></p>
+    <nav id="nav"></nav>
+    <section id="content"></section>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let data,
+      tab = "objects";
+    const names = {
+      control: "Сверка",
+      objects: "Объекты",
+      people: "Сотрудники",
+      accounts: "Аккаунты",
+      access: "Доступы",
+    };
+    async function api(path = "", method = "GET", body) {
+      let r = await fetch("/api/admin" + path, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      if (!r.ok) {
+        let e = await r.json().catch(() => ({}));
+        throw Error(
+          typeof e.detail === "string" ? e.detail : "Ошибка " + r.status,
+        );
+      }
+      return r.json();
+    }
+    function el(tag, txt) {
+      let e = document.createElement(tag);
+      if (txt !== undefined) e.textContent = txt;
+      return e;
+    }
+    function run(fn) {
+      return async (e) => {
+        if (e) e.preventDefault();
+        $("msg").textContent = "";
+        try {
+          await fn();
+        } catch (err) {
+          $("msg").textContent = err.message;
+        }
+      };
+    }
+    function field(form, label, type = "text") {
+      let l = el("label", label),
+        i = el("input");
+      i.type = type;
+      i.required = true;
+      l.append(i);
+      form.append(l);
+      return i;
+    }
+    function select(form, label, items, key) {
+      let l = el("label", label),
+        s = el("select");
+      s.required = true;
+      s.replaceChildren(...items.map((x) => new Option(x[key], x.id)));
+      l.append(s);
+      form.append(l);
+      return s;
+    }
+    function button(txt, fn) {
+      let b = el("button", txt);
+      b.type = "button";
+      b.onclick = run(fn);
+      return b;
+    }
+    function submit(form, txt, fn) {
+      let b = el("button", txt);
+      b.className = "primary";
+      form.append(b);
+      form.onsubmit = run(async () => {
+        b.disabled = true;
+        try {
+          await fn();
+          await refresh();
+          $("msg").textContent = "Сохранено";
+        } finally {
+          b.disabled = false;
+        }
+      });
+    }
+    async function refresh() {
+      data = await api();
+      render();
+    }
+    function render() {
+      let c = $("content");
+      c.replaceChildren();
+      $("nav").replaceChildren(
+        ...Object.entries(names).map(([k, v]) => {
+          let b = button(v, () => {
+            tab = k;
+            render();
+          });
+          b.classList.toggle("active", k === tab);
+          return b;
+        }),
+      );
+      let f = el("form");
+      c.append(f);
+      if (tab === "control") {
+        const day = field(f, "Дата сверки", "date");
+        day.value = new Intl.DateTimeFormat("sv-SE", {
+          timeZone: "Europe/Moscow",
+        }).format(new Date());
+        const report = el("section");
+        c.append(report);
+        async function load() {
+          const date = day.value;
+          if (!date) return;
+          const x = await api("/control?day=" + date);
+          if (day.value !== date) return;
+          report.replaceChildren(
+            el("h2", "Сверка за день"),
+            el(
+              "small",
+              "Показаны все сотрудники. Сверьте отсутствие записей с графиком смен.",
+            ),
+          );
+          for (const p of x.people)
+            report.append(
+              el(
+                "article",
+                p.full_name +
+                  " · " +
+                  (p.n
+                    ? p.hours + " ч · без подтверждения " + p.pending
+                    : "нет записей"),
+              ),
+            );
+          report.append(
+            el("h2", "Расчётный период"),
+            el(
+              "p",
+              x.closed
+                ? "Закрыто по " + x.closed + " включительно"
+                : "Все дни открыты",
+            ),
+          );
+          const end = field(report, "Закрыть по дату включительно", "date");
+          end.value = x.closed || "";
+          async function change(closed) {
+            if (
+              !confirm(
+                closed
+                  ? "Установить границу по " + closed + " включительно?"
+                  : "Открыть все периоды?",
+              )
+            )
+              return;
+            await api("/period", "POST", { closed, previous: x.closed });
+            await load();
+          }
+          report.append(
+            button("Установить границу", () => {
+              if (end.value) return change(end.value);
+            }),
+          );
+          if (x.closed)
+            report.append(button("Открыть все", () => change(null)));
+          report.append(el("h2", "Последние 100 изменений"));
+          for (const r of x.history) {
+            const describe = (a) =>
+              !a
+                ? "—"
+                : "closed" in a
+                  ? a.closed || "Открыто"
+                  : [
+                      data.people.find((p) => p.id === a.person_id)?.full_name,
+                      data.objects.find((o) => o.id === a.object_id)?.name,
+                      a.work_date,
+                      a.hours + " ч",
+                      a.reason,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ");
+            report.append(
+              el(
+                "article",
+                new Date(r.at_time).toLocaleString("ru-RU", {
+                  timeZone: "Europe/Moscow",
+                }) +
+                  " · " +
+                  r.full_name +
+                  " · " +
+                  r.action +
+                  " · " +
+                  describe(r.before_data) +
+                  " → " +
+                  describe(r.after_data),
+              ),
+            );
+          }
+        }
+        day.onchange = run(load);
+        run(load)();
+      }
+      if (tab === "objects" || tab === "people") {
+        let key = tab === "objects" ? "name" : "full_name",
+          input = field(f, tab === "objects" ? "Название объекта" : "ФИО"),
+          editing = null;
+        submit(f, "Сохранить", async () =>
+          api(
+            "/" + tab + (editing ? "/" + editing : ""),
+            editing ? "PUT" : "POST",
+            { name: input.value },
+          ),
+        );
+        for (let x of data[tab]) {
+          let row = el("article");
+          row.append(
+            el("span", x.id + " · " + x[key]),
+            button("Изменить", () => {
+              editing = x.id;
+              input.value = x[key];
+              input.focus();
+            }),
+          );
+          c.append(row);
+        }
+      }
+      if (tab === "accounts") {
+        let p = select(f, "Сотрудник", data.people, "full_name"),
+          u = field(f, "Логин"),
+          pw = field(f, "Новый пароль (от 12 символов)", "password");
+        pw.minLength = 12;
+        pw.autocomplete = "new-password";
+        let update = () => {
+          u.value =
+            data.accounts.find((a) => a.person_id === Number(p.value))
+              ?.username || "";
+          pw.value = "";
+        };
+        p.onchange = update;
+        update();
+        submit(f, "Создать / обновить аккаунт", async () =>
+          api("/accounts", "POST", {
+            person_id: Number(p.value),
+            username: u.value,
+            password: pw.value,
+          }),
+        );
+        for (let x of data.people) {
+          let a = data.accounts.find((a) => a.person_id === x.id);
+          let row = el("article");
+          row.append(
+            el("span", x.full_name + " · " + (a ? a.username : "Нет аккаунта")),
+            button("Выбрать", () => {
+              p.value = x.id;
+              update();
+              u.focus();
+            }),
+          );
+          c.append(row);
+        }
+      }
+      if (tab === "access") {
+        let p = select(f, "Сотрудник", data.people, "full_name"),
+          o = select(f, "Объект", data.objects, "name");
+        submit(f, "Назначить ответственным", async () =>
+          api("/access", "POST", {
+            person_id: Number(p.value),
+            object_id: Number(o.value),
+            enabled: true,
+          }),
+        );
+        for (let a of data.access) {
+          let row = el("article");
+          row.append(
+            el(
+              "span",
+              (data.people.find((x) => x.id === a.person_id)?.full_name ||
+                a.person_id) +
+                " · " +
+                (data.objects.find((x) => x.id === a.object_id)?.name ||
+                  a.object_id),
+            ),
+            button("Снять", async () => {
+              await api("/access", "POST", { ...a, enabled: false });
+              await refresh();
+            }),
+          );
+          c.append(row);
+        }
+      }
+    }
+    run(refresh)();
+  </script>
+</html>
