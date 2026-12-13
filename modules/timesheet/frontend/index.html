@@ -153,7 +153,7 @@
         ><a id="adminLink" href="/admin.html" hidden>Админка</a
         ><button id="logout">Выйти</button>
       </div>
-      <a href="/team.html" style="display:block;text-align:center;padding:15px;background:#075e50;color:white;border-radius:12px;margin:12px 0;text-decoration:none">Моя смена и бригада →</a><div class="stats">
+      <a href="/team.html?v=shift2" style="display:block;text-align:center;padding:15px;background:#075e50;color:white;border-radius:12px;margin:12px 0;text-decoration:none">Моя смена и бригада →</a><div class="stats">
         <div>Мои часы<strong id="total">0 ч</strong></div>
         <div>
           Подтверждено<strong id="confirmed" style="color: #16803c">0 ч</strong>
@@ -320,6 +320,12 @@
     }
     async function start() {
       ctx = await api("context");
+      const query = new URLSearchParams(location.search);
+      const view = query.get("view");
+      if (!["mine","entry","review"].includes(view)) {
+        location.replace("/team.html?v=shift2");
+        return;
+      }
       key = "gk.draft." + ctx.me.id;
       $("adminLink").hidden = ctx.me.id !== 1;
       $("login").hidden = true;
@@ -331,7 +337,9 @@
       $("person").required = true;
       $("month").value = today().slice(0, 7);
       reset(read());
-      await show("entry");
+      const selected = Number(query.get("site"));
+      if (view === "entry" && selected && !editing && !read()?.token && ctx.objects.some(o => o.id === selected)) objects(selected);
+      await show(view === "review" && !manager() ? "mine" : view);
     }
     const sum = (rows) =>
       rows.reduce(
@@ -476,7 +484,7 @@
     });
     $("logout").onclick = run(async () => {
       await api("logout", "POST");
-      location.reload();
+      location.replace("/");
     });
     $("person").onchange = () => {
       objects();
