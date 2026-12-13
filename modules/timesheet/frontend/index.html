@@ -25,6 +25,15 @@ header button,header a{font-size:13px;padding:7px}header strong{font-size:16px}
 .bulk button{flex:1;background:#086554;color:white;padding:10px 5px}
 #batchStop{background:#923d29}.oneStart{background:#dcf4ea;color:#075e50}
 dialog{max-height:90dvh;overflow:auto}dialog ul{max-height:35dvh;overflow:auto}
+#weekPanel{margin:0 -8px;padding:12px 8px}#weekPanel .stats{gap:4px;padding:12px 8px}#weekPanel .stats strong{font-size:18px}
+.wscroll{overflow:auto;margin:12px 0}.wscroll table{width:100%;border-spacing:2px;table-layout:fixed;font-size:clamp(10px,2.9vw,14px);min-width:334px}
+.wscroll th,.wscroll td{text-align:center;padding:1px;overflow-wrap:anywhere}
+.wscroll th:first-child{width:24%;text-align:left;position:sticky;left:0;background:white;z-index:1}
+.wscroll th:last-child{width:12%}.wscroll tr{height:44px}.wscroll button{font:inherit;font-weight:650;padding:0;width:100%;border-radius:7px;letter-spacing:-.4px}
+.wscroll tfoot,.today{background:#edf4f1}.legend{display:flex;flex-wrap:wrap;gap:4px;font-size:12px}.legend span{padding:5px;border-radius:6px}
+#weekPanel .ok{background:#d9f5e9;color:#09603f}#weekPanel .wait{background:#fff0c7;color:#714500}#weekPanel .back{background:#ffe0de;color:#932214}
+#previewBanner{padding:10px;background:#ffe8b7;border-radius:12px;margin:6px 0}#previewBanner button{background:white}
+#superMode{background:#daeae6}nav button{font-size:clamp(10px,3vw,13px)}
 </style>
 <p id="error" role="alert"></p>
 <section id="login">
@@ -42,10 +51,10 @@ dialog{max-height:90dvh;overflow:auto}dialog ul{max-height:35dvh;overflow:auto}
     </section>
     
 <div id="app" hidden>
-<header><strong id="me"></strong><a id="adminLink" href="/admin.html" hidden>Админка</a><button id="logout">Выйти</button></header>
-<nav><button id="shiftTab">Моя смена</button><button id="teamTab">Бригада</button><button id="mineTab">Мои часы</button><button id="reviewTab" hidden>Проверка</button></nav>
+<header><strong id="me"></strong><a id="adminLink" href="/admin.html" hidden>Админка</a><button id="superMode" hidden>Суперрежим</button><button id="logout">Выйти</button></header>
+<div id="previewBanner" hidden><b id="previewName"></b> · только просмотр <button id="exitView">Выйти из просмотра</button></div><nav><button id="shiftTab">Моя смена</button><button id="teamTab">Бригада</button><button id="mineTab">Мои часы</button><button id="weekTab">Неделя</button><button id="reviewTab" hidden>Проверка</button></nav>
 <div id="msg" role="status"></div>
-<main></main><dialog></dialog>
+<section id="weekPanel" hidden></section><main></main><dialog></dialog>
 <div id="book" hidden>
 <div class="stats">
         <div>Мои часы<strong id="total">0 ч</strong></div>
@@ -95,6 +104,94 @@ dialog{max-height:90dvh;overflow:auto}dialog ul{max-height:35dvh;overflow:auto}
 <section id="records" hidden></section>
 </div></div>
 <script>
+const viewKey='gk.view.session',viewToken=sessionStorage.getItem(viewKey)
+const originalFetch=window.fetch.bind(window)
+window.fetch=async (url,options={})=>{
+ if(viewToken&&typeof url==='string'&&url.startsWith('/api/')){
+  options.headers={...options.headers,'X-View-Only':viewToken}
+  if((options.method||'GET')!=='GET'&&!['/api/view/exit','/api/logout'].includes(url)){
+   return new Response(JSON.stringify({detail:'Просмотр без изменений'}),{status:403})
+  }
+ }
+ const result=await originalFetch(url,options)
+ if(viewToken&&[401,410].includes(result.status)){sessionStorage.removeItem(viewKey);location.replace('/')}
+ return result
+}
+function setupPreview(ctx){
+ if(ctx.view_only){
+  $('#previewBanner').hidden=false
+  $('#previewName').textContent=ctx.me.full_name
+  $('#exitView').onclick=async()=>{
+    try{await fetch('/api/view/exit',{method:'POST'})}finally{sessionStorage.removeItem(viewKey);location.replace('/')}
+  }
+  const until=Number(sessionStorage.getItem('gk.view.until'))
+  setTimeout(()=>$('#exitView').click(),Math.max(0,until-Date.now()))
+ }
+ if(!ctx.can_preview)return
+ $('#superMode').hidden=false
+ $('#superMode').onclick=()=>{
+  const setup=!ctx.has_view_key
+  box.innerHTML='<div class="row"><h2>Суперрежим</h2><button onclick="box.close()">Закрыть</button></div><p>Просмотр на 15 минут. Изменения заблокированы.</p><form id="superForm"><label>Чей экран показать<select id="viewPerson" required><option value="">Выберите сотрудника</option>'+ctx.people.filter(p=>p.id!==ctx.me.id).map(p=>'<option value="'+p.id+'">'+esc(p.full_name)+'</option>').join('')+'</select></label>'+(setup?'<label>Текущий пароль руководителя<input type="password" id="ownerPass" autocomplete="current-password" required></label>':'')+'<label>'+(setup?'Придумайте отдельный суперпароль от 12 символов':'Суперпароль')+'<input type="password" id="viewPass" required minlength="12" maxlength="128" autocomplete="'+(setup?'new-password':'current-password')+'"></label>'+(setup?'<label>Повторите суперпароль<input id="repeatPass" type="password" required autocomplete="new-password"></label>':'')+'<p id="superError" role="alert"></p><button class="primary">Открыть просмотр</button></form>'
+  box.onclose=()=>{box.onclose=null;box.replaceChildren()}
+  $('#superForm').onsubmit=async ev=>{
+    ev.preventDefault()
+    const pass=$('#viewPass').value
+    if(setup&&pass!==$('#repeatPass').value){$('#superError').textContent='Пароли не совпадают';return}
+    const button=$('#superForm button');button.disabled=true
+    try{
+     const r=await fetch('/api/view',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target:+$('#viewPerson').value,password:pass,current:$('#ownerPass')?.value||''})})
+     let v=await r.json()
+     if(!r.ok)throw Error(typeof v.detail==='string'?v.detail:'Не удалось открыть просмотр')
+     sessionStorage.setItem(viewKey,v.token);sessionStorage.setItem('gk.view.until',String(Date.now()+900000));location.replace('/')
+    }catch(e){if($('#superError'))$('#superError').textContent=e.message;button.disabled=false}
+  }
+  box.showModal()
+ }
+}
+let monday='',weekSite=0,weekData,weekSeq=0
+const shiftDate=(d,n)=>new Date(Date.parse(d+'T12:00Z')+86400000*n).toISOString().slice(0,10)
+const dateShort=d=>d.slice(8)+'.'+d.slice(5,7)
+const hh=n=>(n/100).toLocaleString('ru-RU',{maximumFractionDigits:2})
+const sumHours=rows=>rows.reduce((a,x)=>a+(x.reason?0:Math.round(Number(x.hours)*100)),0)
+async function weekLoad(day=monday,id=weekSite){
+ const q=++weekSeq
+ try{
+  let res=await fetch('/api/week?site='+id+(day?'&day='+day:''),{cache:'no-store'})
+  if(!res.ok)throw Error('Не удалось загрузить неделю. Обновите страницу.')
+  let w=await res.json();if(q!==weekSeq)return
+  weekData=w;monday=w.monday;weekSite=id
+  const days=Array.from({length:7},(_,i)=>shiftDate(monday,i))
+  const a=w.entries,accepted=a.filter(x=>x.approved_at),pending=a.filter(x=>!x.approved_at&&!x.reason)
+  let out='<div class="row"><button aria-label="Предыдущая неделя" id="prevWeek">‹</button><b>'+dateShort(monday)+' — '+dateShort(days[6])+' · '+days[6].slice(0,4)+'</b><button aria-label="Следующая неделя" id="nextWeek">›</button></div>'
+  out+='<div class="row"><button id="weekNow">Эта неделя</button><input id="weekDay" aria-label="Выбрать дату" style="width:55%" type="date" value="'+monday+'"></div>'
+  out+='<select id="weekFilter" aria-label="Объект"><option value="0">Все доступные объекты</option>'+w.sites.map(s=>'<option value="'+s.id+'" '+(id===s.id?'selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select>'
+  out+='<div class="stats"><div>Всего<strong>'+hh(sumHours(a))+' ч</strong></div><div>Принято<strong>'+hh(sumHours(accepted))+' ч</strong></div><div>Ожидает<strong>'+hh(sumHours(pending))+' ч</strong></div></div>'
+  out+='<div class="wscroll"><table><thead><tr><th>Сотрудник</th>'+days.map((d,i)=>'<th class="'+(w.today===d?'today':'')+'">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][i]+'<br>'+d.slice(-2)+'</th>').join('')+'<th>Итого</th></tr></thead><tbody>'
+  for(let p of w.people){
+   const rows=a.filter(x=>x.person_id===p.id)
+   out+='<tr><th>'+esc(p.full_name)+'</th>'
+   for(let d of days){
+    let cell=rows.filter(x=>x.work_date===d)
+    let cls=cell.some(x=>x.reason)?'back':cell.some(x=>!x.approved_at)?'wait':'ok'
+    out+='<td>'+(cell.length?'<button class="'+cls+'" onclick="weekCell('+p.id+',\''+d+'\')" aria-label="'+esc(p.full_name)+' '+dateShort(d)+'">'+(cell.every(x=>x.reason)?'!':hh(sumHours(cell)))+(cell.length>1?'⁺':'')+'</button>':'·')+'</td>'
+   }
+   out+='<th>'+hh(sumHours(rows))+'</th></tr>'
+  }
+  out+='</tbody><tfoot><tr><th>Итого</th>'+days.map(d=>'<th>'+hh(sumHours(a.filter(x=>x.work_date===d)))+'</th>').join('')+'<th>'+hh(sumHours(a))+'</th></tr></tfoot></table></div>'
+  out+='<div class="legend"><span class="ok">Принято</span><span class="wait">На проверке</span><span class="back">Возврат</span></div><small>Нажмите на часы, чтобы увидеть смены. ⁺ означает несколько записей. Возвраты и активные таймеры в сумму не входят. Ночная смена учтена в день начала.</small>'
+  $('#weekPanel').innerHTML=out
+  $('#prevWeek').onclick=()=>weekLoad(shiftDate(monday,-7))
+  $('#nextWeek').onclick=()=>weekLoad(shiftDate(monday,7))
+  $('#weekNow').onclick=()=>weekLoad('')
+  $('#weekDay').onchange=e=>weekLoad(e.target.value)
+  $('#weekFilter').onchange=e=>weekLoad(monday,+e.target.value)
+ }catch(e){if(q===weekSeq)$('#weekPanel').textContent=e.message}
+}
+function weekCell(id,d){
+ let rows=weekData.entries.filter(r=>r.person_id===id&&r.work_date===d)
+ box.innerHTML='<div class="row"><b>'+esc(weekData.people.find(p=>p.id===id).full_name)+' · '+dateShort(d)+'</b><button onclick="box.close()">✕</button></div>'+rows.map(r=>'<div class="line"><b>'+esc(r.name)+' · '+hh(Math.round(Number(r.hours)*100))+' ч</b><small>'+(r.started?fmt(r.started)+' — '+fmt(r.ended)+' · перерыв '+r.pause+' мин':'Введено часами')+'</small>'+(r.reason?'Возврат · '+esc(r.reason):r.approved_at?'Принято':r.reviewer?'Проверено бригадиром':'На проверке')+'</div>').join('')
+ box.showModal()
+}
 let screenMode='shift'
 const $=q=>document.querySelector(q),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 let data,site=0,delta=0,filter=0,busy=false,seq=0
@@ -347,6 +444,7 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
       };
     }
     function draft() {
+      if(ctx?.view_only)return;
       duration();
       try {
         localStorage.setItem(
@@ -359,6 +457,7 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
       }
     }
     function read() {
+      if(ctx?.view_only)return {};
       try {
         return JSON.parse(localStorage.getItem(key)) || {};
       } catch {
@@ -370,6 +469,7 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
       const query = new URLSearchParams(location.search);
       const view = query.get("view");
       history.replaceState(null,"","/");
+      setupPreview(ctx);
       key = "gk.draft." + ctx.me.id;
       $("adminLink").hidden = ctx.me.id !== 1;
       $("login").hidden = true;
@@ -380,10 +480,10 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
       options($("person"), manager() ? ctx.people : [ctx.me], "full_name");
       $("person").required = true;
       $("month").value = today().slice(0, 7);
-      reset(read());
+      reset(ctx.view_only?{}:read());
       const selected = Number(query.get("site"));
       if (view === "entry" && selected && !editing && !read()?.token && ctx.objects.some(o => o.id === selected)) objects(selected);
-      await show(["mine","entry","team","review"].includes(view) && (view!=="review"||manager()) ? view : "shift");
+      await show(["mine","entry","team","week","review"].includes(view) && (view!=="review"||manager()) ? view : "shift");
     }
     const sum = (rows) =>
       rows.reduce(
@@ -411,15 +511,17 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
       tab = t;
       screenMode=t;
       const isShift=t==="shift"||t==="team";
-      $("book").hidden=isShift;
+      $("weekPanel").hidden=t!=="week";
+      $("book").hidden=isShift||t==="week";
       document.querySelector("main").hidden=!isShift;
       $("entryTab").hidden=t==="entry"||t==="review";
       $("entryTab").textContent=read()?.token?"Продолжить черновик":"Внести часы вручную";
       document.querySelector(".stats").hidden=t!=="mine";
       $("msg").textContent="";
       window.scrollTo(0,0);
-      for(const k of ["shift","team","mine","review"])
+      for(const k of ["shift","team","mine","week","review"])
         $(k+"Tab").classList.toggle("active",k===t||k==="shift"&&t==="entry");
+      if(t==="week"){await weekLoad();return}
       if(isShift){await load();return}
       $("entry").hidden = t !== "entry";
       $("records").hidden = $("filters").hidden = t === "entry";
@@ -540,6 +642,7 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
     });
     $("logout").onclick = run(async () => {
       await api("logout", "POST");
+      sessionStorage.removeItem(viewKey);
       location.replace("/");
     });
     $("person").onchange = () => {
@@ -551,7 +654,7 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
       if(!editing&&!read()?.token)objects(site);
       await show("entry");
     });
-    for (const t of ["shift","team","entry", "mine", "review"])
+    for (const t of ["shift","team","entry", "mine", "week", "review"])
       $(t + "Tab").onclick = run(() => show(t));
     for (const field of ["range", "month"])
       $(field).onchange = run(() => {
@@ -579,6 +682,7 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
     clear.textContent = "Сбросить";
     clear.style.marginTop = "12px";
     clear.onclick = () => {
+      if(ctx?.view_only)return;
       if (confirm("Сбросить черновик?")) {
         localStorage.removeItem(key);
         reset();
