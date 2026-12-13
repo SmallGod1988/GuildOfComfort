@@ -1,24 +1,31 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Смены · Гильдия комфорта</title>
 <style>
 *{box-sizing:border-box}body{max-width:620px;margin:auto;padding:16px;background:#f2f6f5;color:#183b35;font:15px/1.45 system-ui;font-variant-numeric:tabular-nums}a{color:#086554}header,.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}section,dialog{background:white;border:1px solid #dfeae5;border-radius:18px;padding:15px;margin:12px 0}dialog{margin:auto;width:min(95%,440px);color:inherit}dialog::backdrop{background:#123a3577}h2{font-size:19px;margin:0 0 8px}button,input,select{min-width:0;max-width:100%;font:inherit;font-size:16px;color:inherit;padding:10px;border:0;border-radius:11px;background:#edf3f1;min-height:44px}button{font-weight:600;cursor:pointer;font-size:14px}button:disabled{opacity:.5}select,input:not([type=checkbox]){width:100%;margin:5px 0}label,small{display:block;color:#546961;font-size:13px;margin:5px 0}input[type=checkbox]{vertical-align:middle;min-height:20px;width:20px}summary{cursor:pointer;font-weight:600;padding:9px 0}.primary,.stop{width:100%;background:#086554;color:white;padding:14px;margin:6px 0}.stop{background:#ffe5da;color:#912d16}.timer{font-size:33px;font-weight:700}.line{border-top:1px solid #e4eee9;padding:12px 0}.green{color:#00734e}.pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pair>*{min-width:0}#msg:not(:empty){position:sticky;top:3px;padding:12px;background:#fff0d4;z-index:1;border-radius:10px}.hold{user-select:none;-webkit-touch-callout:none;touch-action:none;background:linear-gradient(90deg,#103e36 var(--done,0%),#08725c 0%)}
+nav{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;padding-top:12px;font-size:14px}nav a{padding:7px 0}header strong{font-size:21px;letter-spacing:-.7px}.pair a{text-align:center;background:#edf3f1;text-decoration:none;border-radius:11px;font-size:14px;padding:12px}.hold small{color:white;margin:1px}#object{font-size:16px}input[type=datetime-local]{appearance:none}
 </style>
-<header><a href="/">← Табель и часы</a><button onclick="load()">Обновить</button></header><div id="msg" role="status"></div><main></main><dialog></dialog>
+<header><strong>Моя смена</strong><button onclick="load()">Обновить</button><button onclick="signOut()">Выйти</button></header>
+<nav><a href="/?view=mine">Мои часы</a><a href="/?view=entry">Табель</a><a href="/?view=review" hidden id="review">Проверка</a><a href="/admin.html" hidden id="admin">Админка</a></nav>
+<div id="msg" role="status"></div><main></main><dialog></dialog>
 <script>
 const $=q=>document.querySelector(q),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 let data,site=0,delta=0,filter=0,busy=false,seq=0
 const now=()=>Date.now()+delta,msk=t=>new Date(+new Date(t)+10800000).toISOString().slice(0,16),fmt=t=>msk(t).replace('T',' '),nameOf=id=>esc(data.people.find(p=>p.id===id)?.full_name||'Сотрудник'),right=k=>data.rights?.includes(k),box=$('dialog')
 const actions={start:'Запуск',stop:'Завершение',write:'Внести часы',check:'Предварительная проверка'}
+async function signOut(){
+ try {const response=await fetch('/api/logout',{method:'POST'});if(!response.ok)throw Error();location.replace('/')}
+ catch{toast('Не удалось выйти. Проверьте соединение.')}
+}
 function toast(s){$('#msg').textContent=s}
 async function api(url,body){
  let r=await fetch('/api/team'+url,{method:body?'POST':'GET',cache:'no-store',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
- if(r.status===401){location.replace('/');throw Error('Войдите в табель')}
- let j=await r.json();if(!r.ok)throw Error(typeof j.detail==='string'?j.detail:'Проверьте данные и обновите страницу');return j
+ if(r.status===401){location.replace('/?login=shift');throw Error('Войдите в табель')}
+ let j=await r.json();if(!r.ok)throw Object.assign(Error(typeof j.detail==='string'?j.detail:'Проверьте данные и обновите страницу'),{status:r.status});return j
 }
 async function load(id=site,note=''){
  let n=++seq
  try{let x=await api('?site='+id);if(!id&&x.sites.length)return load(x.sites.find(s=>!s.closed)?.id||x.sites[0].id,note)
  if(n!==seq)return;site=id;data=x;delta=Date.parse(x.now)-Date.now();draw();toast(note)}
- catch(e){if(id&&n===seq)return load(0,e.message);toast(e.message)}
+ catch(e){if(id&&n===seq&&e.status===403)return load(0,e.message);toast(e.message)}
 }
 async function send(action,worker,extra={},o=site){
  if(busy)return;busy=true
@@ -30,6 +37,7 @@ function clock(s){return '<span data-time="'+esc(s)+'"></span>'}
 function tick(){document.querySelectorAll('[data-time]').forEach(x=>{let s=Math.max(0,Math.floor((now()-Date.parse(x.dataset.time))/1000));x.style.color=s>=28800?'#9b4800':'';x.title=s>=28800?'Проверьте время окончания':'';x.textContent=(s>=57600?'Уточните время · ':s>=43200?'Более 12 ч · ':s>=36000?'Продолжаете? · ':s>=28800?'Проверьте · ':'')+[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':')})}
 function draw(){
  let d=data,m=d.me,r=d.mine,s=d.sites.find(x=>x.id===site),html=''
+ $('#admin').hidden=$('#review').hidden=m!==1
  for(let x of d.disputes||[])html+='<section><h2>Разбор отмены · '+esc(x.full_name)+'</h2>'+esc(x.name)+' · '+fmt(x.started)+' → '+fmt(x.stopped)+'<p>'+esc(x.reason)+'</p><small>Если нужны часы, внесите их отдельно до закрытия периода.</small><button onclick="resolveIssue('+x.id+','+x.worker+','+x.site+')">Записать решение</button></section>'
  if(r){
  html+='<section><small>Моя смена · с '+fmt(r.started)+' МСК</small><h2>'+esc(r.name)+'</h2><div class="timer">'+clock(r.started)+'</div>'
@@ -37,10 +45,11 @@ function draw(){
  html+='<button class="stop" onclick="finish()">Завершить смену</button><button onclick="cancelShift()">Ошибочный запуск</button></section>'
  }
  if(!s){$('main').innerHTML=html+'<section>Нет доступных объектов. Обратитесь к администратору.</section>';tick();return}
- html+='<section><h2>Объект</h2><select onchange="filter=0;load(+this.value)">'+d.sites.map(o=>'<option value="'+o.id+'" '+(site===o.id?'selected':'')+'>'+esc(o.name)+(o.closed?' · закрыт':'')+'</option>').join('')+'</select>'
+ html+='<section><h2>Объект</h2><select id="object" onchange="filter=0;load(+this.value)">'+d.sites.map(o=>'<option value="'+o.id+'" '+(site===o.id?'selected':'')+'>'+esc(o.name)+(o.closed?' · закрыт':'')+'</option>').join('')+'</select>'
  if(d.summary?.length)html+='<details><summary>На смене по объектам</summary>'+d.summary.map(z=>'<p>'+esc(d.sites.find(o=>o.id===z.site)?.name)+' · '+z.running+' из '+z.total+'</p>').join('')+'</details>'
  if(d.sites.some(o=>o.lat!=null&&!o.closed))html+='<button onclick="locate()">◎ Найти рядом</button>'
- if(!s.closed&&!r)html+=startBtn(m,s.name)+'<button onclick="manual('+m+')">Ввести начало и конец</button> <a href="/">Ввести часы</a>'
+ if(!s.closed&&!r)html+=startBtn(m,s.name)+'<small>Внести вручную</small><div class="pair"><button id="manualTime" onclick="manual('+m+')">Время</button><a id="manualHours" href="/?view=entry&site='+site+'">Часы</a></div>'
+ if(s.closed&&!r)html+='<small>Объект закрыт. Выберите открытый объект.</small>' 
  html+='</section>'
  if(m===1)html+='<section><details><summary>Назначения и видимость</summary>'+d.people.map(p=>'<div class="line">'+esc(p.full_name)+'<select onchange="send(\'assign\','+p.id+',{value:+this.value})">'+options(['Нет доступа','Монтажник','Бригадир'],p.lead==null?0:p.lead?2:1)+'</select><label>Видимость на назначенных объектах<select onchange="send(\'visibility\','+p.id+',{value:+this.value})">'+options(['0 · Только я','1 · Статусы выбранного объекта','2 · Статусы по объектам','3 · Таймеры и история'],p.lvl)+'</select></label></div>').join('')+'<label>Широта<input id="lat" value="'+(s.lat??'')+'"></label><label>Долгота<input id="lon" value="'+(s.lon??'')+'"></label><label><input id="closed" type="checkbox" '+(s.closed?'checked':'')+'> Закрыть объект</label><button onclick="saveSite()">Сохранить объект</button></details></section>'
  let pool=d.people.filter(p=>p.lead!=null)
@@ -59,7 +68,7 @@ function draw(){
 function resolveIssue(value,worker,o){let note=prompt('Укажите решение по отмене. Часы автоматически не начисляются.');if(note?.trim())send('resolve',worker,{value,note},o)}
 function saveSite(){let val=id=>$(id).value.trim()?Number($(id).value.replace(',','.')):null;send('site',1,{lat:val('#lat'),lon:val('#lon'),value:+$('#closed').checked})}
 function delegate(){if(!$('#recipient').value||!$('#until').value)return alert('Укажите сотрудника и срок');send('delegate',+$('#recipient').value,{until:$('#until').value+':00+03:00',rights:[...document.querySelectorAll('.perm:checked')].map(e=>e.value)})}
-function startBtn(id,n){return '<button class="primary hold" onpointerdown="hold(event,'+id+')" oncontextmenu="return false" onpointerup="release()" onpointerleave="release()" onpointercancel="release()" onclick="if(event.detail===0&&confirm(\'Начать смену?\'))send(\'start\','+id+')">Начать · '+esc(n)+'<br>Удерживать 1,5 сек</button>'}
+function startBtn(id,n){return '<button class="primary hold" onpointerdown="hold(event,'+id+')" oncontextmenu="return false" onpointerup="release()" onpointerleave="release()" onpointercancel="release()" onclick="if(event.detail===0&&confirm(\'Начать смену?\'))send(\'start\','+id+')">'+(id===data.me?'Начать смену':'Начать · '+esc(n))+'<small>'+esc(data.sites.find(o=>o.id===site).name)+' · удерживайте 1,5 с</small></button>'}
 let timer,btn
 function release(){clearInterval(timer);btn?.style.removeProperty('--done');btn=null}
 function hold(ev,id){release();btn=ev.currentTarget;let t=performance.now(),o=site;timer=setInterval(()=>{if(!btn?.isConnected||document.hidden||site!==o)return release();let n=(performance.now()-t)/15;btn.style.setProperty('--done',n+'%');if(n>=100){release();send('start',id,{},o)}},20)}
@@ -70,7 +79,7 @@ function cancelShift(){let r=data.mine,note=prompt('Отменить смену?
 function finish(id=data.me){let r=id===data.me?data.mine:data.people.find(p=>p.id===id);form(id,r.started,r.site||site)}
 function manual(id){form(id,null,site)}
 function form(id,started,o){
- let end=now(),local=t=>msk(t)+':00+03:00'
+ let end=now()
  box.innerHTML='<h2>'+esc(data.sites.find(x=>x.id===o)?.name||data.mine?.name)+'</h2><small>'+(id===data.me?'Моя смена':nameOf(id))+' · МСК</small><label>Начало<input type="datetime-local" id="start" value="'+msk(started||end-8*3600000)+'" '+(started?'disabled':'')+'></label><label>Окончание<input id="end" type="datetime-local" value="'+msk(end)+'"></label><label>Перерыв, мин<input id="pause" type="number" min="0" value="0"></label><label>Комментарий<input id="note" maxlength="300"></label><b id="total"></b><button class="primary" id="submit">На проверку</button><button onclick="box.close()">Назад</button>'
  function values(){return {started:started||$('#start').value+':00+03:00',ended:$('#end').value===msk(end)?new Date(end-1000).toISOString():$('#end').value+':00+03:00',pause:+$('#pause').value,note:$('#note').value}}
  box.oninput=()=>{let v=values(),h=(Date.parse(v.ended)-Date.parse(v.started))/3600000-v.pause/60;$('#total').textContent=h>0?h.toFixed(2)+' ч':'Проверьте время'}
