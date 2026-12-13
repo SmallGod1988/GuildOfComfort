@@ -14,7 +14,11 @@ def db():
     return psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row)
 
 
-def identity(request, c):
+def identity(request,c):
+    return preview.viewer(request,c,session_owner(request,c))
+
+
+def session_owner(request, c):
     token = request.cookies.get("session", "")
     r = c.execute(
         "SELECT person_id FROM sessions WHERE token_hash=%s AND expires_at>now()",
@@ -84,6 +88,9 @@ def context(request: Request):
         managed = []
         return {
             "closed": c.execute("SELECT closed FROM sheet_policy").fetchone()["closed"],
+            "can_preview":p==1,
+            "has_view_key":bool(p==1 and c.execute("SELECT 1 FROM view_key WHERE owner_id=1 AND digest IS NOT NULL").fetchone()),
+            "view_only":bool(request.headers.get("X-View-Only")),
             "me": c.execute("SELECT * FROM persons WHERE id=%s", (p,)).fetchone(),
             "objects": [o for o in teams.catalog(c,p) if not o["closed"]],
             "managed": [r["object_id"] for r in managed],
@@ -558,7 +565,7 @@ def admin_export(request: Request):
         )
 
 
-from . import teams
+from . import teams, week, preview
 
 app.mount(
     "/",
