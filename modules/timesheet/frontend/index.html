@@ -1,141 +1,28 @@
-<!doctype html>
-<html lang="ru">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width,initial-scale=1"
-  /><title>ГК · Табель</title
-  ><style>
-    .record,
-    .stats {
-      overflow-wrap: anywhere;
-    }
-    .stats {
-      flex-wrap: wrap;
-    }
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      font: 16px system-ui;
-      background: #f5f5f5;
-      color: #202124;
-      margin: 0;
-    }
-    main {
-      max-width: 480px;
-      margin: auto;
-      background: white;
-      min-height: 100vh;
-      padding: 20px;
-    }
-    h1 {
-      font-size: 24px;
-    }
-    button,
-    input,
-    select {
-      font: inherit;
-      border: 1px solid #ccc;
-      border-radius: 12px;
-      padding: 12px;
-      background: white;
-      color: inherit;
-    }
-    input,
-    select {
-      width: 100%;
-    }
-    button {
-      cursor: pointer;
-    }
-    button.primary {
-      background: #202124;
-      color: white;
-      width: 100%;
-      margin-top: 16px;
-    }
-    label {
-      display: block;
-      margin: 14px 0 6px;
-    }
-    .row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-    .row > * {
-      flex: 1;
-    }
-    .stats {
-      display: flex;
-      gap: 24px;
-      padding: 18px 0;
-    }
-    .stats strong {
-      display: block;
-      font-size: 30px;
-    }
-    .muted {
-      color: #666;
-      font-size: 13px;
-    }
-    .record {
-      border: 1px solid #ddd;
-      border-radius: 12px;
-      padding: 14px;
-      margin: 12px 0;
-    }
-    .active {
-      background: #202124;
-      color: white;
-    }
-    #error {
-      color: #b42318;
-      white-space: pre-wrap;
-    }
-    [hidden] {
-      display: none !important;
-    }
-    .row > * {
-      min-width: 0;
-    }
-    button {
-      padding: 10px;
-    }
-    button:disabled {
-      opacity: 0.55;
-    }
-    #error:not(:empty) {
-      position: sticky;
-      top: 0;
-      background: #fff2eb;
-      padding: 10px;
-      z-index: 3;
-    }
-    #quick {
-      flex-wrap: wrap;
-    }
-    #quick button {
-      padding: 9px 3px;
-    }
-    article button {
-      margin: 4px;
-    }
-    #summary {
-      padding-top: 12px;
-    }
-    #me {
-      overflow-wrap: anywhere;
-    }
-    input {
-      min-width: 0;
-    }
-  </style>
-  <main>
-    <h1>◷ ГК · Табель</h1>
-    <p id="error" role="alert"></p>
-    <section id="login">
-      <form id="loginForm">
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Смены · Гильдия комфорта</title>
+<style>
+*{box-sizing:border-box}body{max-width:620px;margin:auto;padding:16px;background:#f2f6f5;color:#183b35;font:15px/1.45 system-ui;font-variant-numeric:tabular-nums}a{color:#086554}header,.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}section,dialog{background:white;border:1px solid #dfeae5;border-radius:18px;padding:15px;margin:12px 0}dialog{margin:auto;width:min(95%,440px);color:inherit}dialog::backdrop{background:#123a3577}h2{font-size:19px;margin:0 0 8px}button,input,select{min-width:0;max-width:100%;font:inherit;font-size:16px;color:inherit;padding:10px;border:0;border-radius:11px;background:#edf3f1;min-height:44px}button{font-weight:600;cursor:pointer;font-size:14px}button:disabled{opacity:.5}select,input:not([type=checkbox]){width:100%;margin:5px 0}label,small{display:block;color:#546961;font-size:13px;margin:5px 0}input[type=checkbox]{vertical-align:middle;min-height:20px;width:20px}summary{cursor:pointer;font-weight:600;padding:9px 0}.primary,.stop{width:100%;background:#086554;color:white;padding:14px;margin:6px 0}.stop{background:#ffe5da;color:#912d16}.timer{font-size:33px;font-weight:700}.line{border-top:1px solid #e4eee9;padding:12px 0}.green{color:#00734e}.pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pair>*{min-width:0}#msg:not(:empty){position:sticky;top:3px;padding:12px;background:#fff0d4;z-index:1;border-radius:10px}.hold{user-select:none;-webkit-touch-callout:none;touch-action:none;background:linear-gradient(90deg,#103e36 var(--done,0%),#08725c 0%)}
+nav{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;padding-top:12px;font-size:14px}nav a{padding:7px 0}header strong{font-size:21px;letter-spacing:-.7px}.pair a{text-align:center;background:#edf3f1;text-decoration:none;border-radius:11px;font-size:14px;padding:12px}.hold small{color:white;margin:1px}#object{font-size:16px}input[type=datetime-local]{appearance:none}
+
+[hidden]{display:none!important}
+nav{display:flex;flex-wrap:nowrap;gap:3px;padding:5px 0 10px;position:sticky;top:0;background:#f2f6f5;z-index:2}
+nav button{flex:1;padding:5px 1px;font-size:clamp(11px,3.2vw,14px);background:#e2ece9}
+nav .active{color:white;background:#086554}
+header button,header a{font-size:13px;padding:7px}header strong{font-size:16px}
+.stats{display:flex;gap:10px;background:#133e37;color:white;padding:14px;border-radius:16px}
+.stats div{flex:1;font-size:13px}.stats strong{display:block;font-size:22px}
+#records{padding:0;border:none;background:none}.record{padding:12px;background:white;border-radius:14px;margin:8px 0;overflow-wrap:anywhere}
+.record p{margin:2px 0;color:#516661;font-size:13px}.record p:first-child{font-size:16px;color:#153530;font-weight:650}
+.record button{margin:6px 6px 0 0;font-size:13px}
+#entry .row{flex-wrap:nowrap}#hours{text-align:center;font-size:21px}
+#quick button{flex:1;padding:6px 1px}
+#error:empty{display:none}#error{color:#932f14}#error,#msg:not(:empty){position:static}
+#summary,#duration{font-weight:600;margin:8px 0}
+#entry{padding:15px;background:white;border-radius:16px}
+#login h2{margin-bottom:15px}
+</style>
+<p id="error" role="alert"></p>
+<section id="login">
+      <h2>Гильдия комфорта · Смены</h2><form id="loginForm">
         <label>Логин</label
         ><input id="username" autocomplete="username" required /><label
           >Пароль</label
@@ -147,24 +34,22 @@
         /><button class="primary">Войти</button>
       </form>
     </section>
-    <section id="app" hidden>
-      <div class="row">
-        <strong id="me"></strong
-        ><a id="adminLink" href="/admin.html" hidden>Админка</a
-        ><button id="logout">Выйти</button>
-      </div>
-      <a href="/team.html?v=shift2" style="display:block;text-align:center;padding:15px;background:#075e50;color:white;border-radius:12px;margin:12px 0;text-decoration:none">Моя смена и бригада →</a><div class="stats">
+    
+<div id="app" hidden>
+<header><strong id="me"></strong><a id="adminLink" href="/admin.html" hidden>Админка</a><button id="logout">Выйти</button></header>
+<nav><button id="shiftTab">Моя смена</button><button id="teamTab">Бригада</button><button id="mineTab">Мои часы</button><button id="reviewTab" hidden>Проверка</button></nav>
+<div id="msg" role="status"></div>
+<main></main><dialog></dialog>
+<div id="book" hidden>
+<div class="stats">
         <div>Мои часы<strong id="total">0 ч</strong></div>
         <div>
-          Подтверждено<strong id="confirmed" style="color: #16803c">0 ч</strong>
+          Подтверждено<strong id="confirmed" style="color:#bbefac">0 ч</strong>
         </div>
       </div>
-      <nav class="row">
-        <button id="entryTab">Внести часы</button
-        ><button id="mineTab">Мои часы</button
-        ><button id="reviewTab" hidden>Проверка</button>
-      </nav>
-      <form id="entry">
+      
+<button id="entryTab" class="wide" style="width:100%;margin:8px 0">Внести часы вручную</button>
+<form id="entry">
         <p id="draft" class="muted"></p>
         <label>Дата</label><input type="date" id="day" required />
         <div id="personField" hidden>
@@ -200,10 +85,100 @@
         ><input id="month" type="month" hidden />
         <div id="summary"></div>
       </div>
-      <section id="records" hidden></section>
-    </section>
-  </main>
-  <script>
+      
+<section id="records" hidden></section>
+</div></div>
+<script>
+let screenMode='shift'
+const $=q=>document.querySelector(q),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+let data,site=0,delta=0,filter=0,busy=false,seq=0
+const now=()=>Date.now()+delta,msk=t=>new Date(+new Date(t)+10800000).toISOString().slice(0,16),fmt=t=>msk(t).replace('T',' '),nameOf=id=>esc(data.people.find(p=>p.id===id)?.full_name||'Сотрудник'),right=k=>data.rights?.includes(k),box=$('dialog')
+const actions={start:'Запуск',stop:'Завершение',write:'Внести часы',check:'Предварительная проверка'}
+function toast(s){$('#msg').textContent=s}
+async function api(url,body){
+ let r=await fetch('/api/team'+url,{method:body?'POST':'GET',cache:'no-store',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
+ if(r.status===401){location.replace('/');throw Error('Войдите в табель')}
+ let j=await r.json();if(!r.ok)throw Object.assign(Error(typeof j.detail==='string'?j.detail:'Проверьте данные и обновите страницу'),{status:r.status});return j
+}
+async function load(id=site,note=''){
+ let n=++seq
+ try{let x=await api('?site='+id);if(!id&&x.sites.length)return load(x.sites.find(s=>!s.closed)?.id||x.sites[0].id,note)
+ if(n!==seq)return;site=id;data=x;delta=Date.parse(x.now)-Date.now();draw();toast(note)}
+ catch(e){if(id&&n===seq&&e.status===403)return load(0,e.message);toast(e.message)}
+}
+async function send(action,worker,extra={},o=site){
+ if(busy)return;busy=true
+ try{await api('',{action,worker,site:o,...extra});box.close();await load(site,'Сохранено');window.scrollTo(0,0)}
+ catch(e){if(box.open)alert(e.message);else toast(e.message)}finally{busy=false}
+}
+function options(a,v){return a.map((n,i)=>'<option value="'+i+'" '+(i===v?'selected':'')+'>'+esc(n)+'</option>').join('')}
+function clock(s){return '<span data-time="'+esc(s)+'"></span>'}
+function tick(){document.querySelectorAll('[data-time]').forEach(x=>{let s=Math.max(0,Math.floor((now()-Date.parse(x.dataset.time))/1000));x.style.color=s>=28800?'#9b4800':'';x.title=s>=28800?'Проверьте время окончания':'';x.textContent=(s>=57600?'Уточните время · ':s>=43200?'Более 12 ч · ':s>=36000?'Продолжаете? · ':s>=28800?'Проверьте · ':'')+[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':')})}
+function draw(){
+ if(!['shift','team'].includes(screenMode))return
+ let d=data,m=d.me,r=d.mine,s=d.sites.find(x=>x.id===site),html=''
+ const team=screenMode==='team'
+ $('#teamTab').hidden=!team&&!d.people?.length&&!d.rights?.length&&m!==1
+ if(team)html='<h2>Бригада</h2>'
+ if(team) for(let x of d.disputes||[])html+='<section><h2>Разбор отмены · '+esc(x.full_name)+'</h2>'+esc(x.name)+' · '+fmt(x.started)+' → '+fmt(x.stopped)+'<p>'+esc(x.reason)+'</p><small>Если нужны часы, внесите их отдельно до закрытия периода.</small><button onclick="resolveIssue('+x.id+','+x.worker+','+x.site+')">Записать решение</button></section>'
+ if(r&&!team){
+ html+='<section><small>Моя смена · с '+fmt(r.started)+' МСК</small><h2>'+esc(r.name)+'</h2><div class="timer">'+clock(r.started)+'</div>'
+ if(!r.acknowledged&&r.starter!==m)html+='<p>Смена запущена за вас.</p><button onclick="ack()">Всё верно</button>'
+ html+='<button class="stop" onclick="finish()">Завершить смену</button><button onclick="cancelShift()">Ошибочный запуск</button></section>'
+ }
+ if(!s){$('main').innerHTML=html+'<section>Нет доступных объектов. Обратитесь к администратору.</section>';tick();return}
+ html+='<section><h2>Объект</h2><select id="shiftObject" onchange="filter=0;load(+this.value)">'+d.sites.map(o=>'<option value="'+o.id+'" '+(site===o.id?'selected':'')+'>'+esc(o.name)+(o.closed?' · закрыт':'')+'</option>').join('')+'</select>'
+ if(d.summary?.length)html+='<details><summary>На смене по объектам</summary>'+d.summary.map(z=>'<p>'+esc(d.sites.find(o=>o.id===z.site)?.name)+' · '+z.running+' из '+z.total+'</p>').join('')+'</details>'
+ if(d.sites.some(o=>o.lat!=null&&!o.closed))html+='<button onclick="locate()">◎ Найти рядом</button>'
+ if(!team&&!s.closed&&!r)html+=startBtn(m,s.name)+'<small>Внести вручную</small><div class="pair"><button id="manualTime" onclick="manual('+m+')">Время</button><button id="manualHours" onclick="enterHours()">Часы</button></div>'
+ if(s.closed&&!r&&!team)html+='<small>Объект закрыт. Выберите открытый объект.</small>' 
+ html+='</section>'
+ if(!team){$('main').innerHTML=html;tick();return}
+ if(m===1)html+='<section><details><summary>Назначения и видимость</summary>'+d.people.map(p=>'<div class="line">'+esc(p.full_name)+'<select onchange="send(\'assign\','+p.id+',{value:+this.value})">'+options(['Нет доступа','Монтажник','Бригадир'],p.lead==null?0:p.lead?2:1)+'</select><label>Видимость на назначенных объектах<select onchange="send(\'visibility\','+p.id+',{value:+this.value})">'+options(['0 · Только я','1 · Статусы выбранного объекта','2 · Статусы по объектам','3 · Таймеры и история'],p.lvl)+'</select></label></div>').join('')+'<label>Широта<input id="lat" value="'+(s.lat??'')+'"></label><label>Долгота<input id="lon" value="'+(s.lon??'')+'"></label><label><input id="closed" type="checkbox" '+(s.closed?'checked':'')+'> Закрыть объект</label><button onclick="saveSite()">Сохранить объект</button></details></section>'
+ let pool=d.people.filter(p=>p.lead!=null)
+ if(!s.closed&&right('lead'))html+='<section><details><summary>Ответственный и передача полномочий</summary><small>Личная смена для управления не нужна.</small><label>Ответственный сегодня<select onchange="send(\'duty\',+this.value)"><option disabled selected>Назначить</option>'+pool.filter(p=>p.lead||p.id===1).map(p=>'<option value="'+p.id+'">'+esc(p.full_name)+'</option>').join('')+'</select></label><label>Кому передать<select id="recipient">'+pool.filter(p=>!p.lead&&p.id!==1).map(p=>'<option value="'+p.id+'">'+esc(p.full_name)+'</option>').join('')+'</select></label>'+Object.entries(actions).map(([k,n],i)=>'<label><input class="perm" type="checkbox" value="'+k+'" '+(i<2?'checked':'')+'> '+n+'</label>').join('')+'<label>До · МСК<input id="until" type="datetime-local" value="'+msk(now()+8*3600000)+'"></label><button class="primary" onclick="delegate()">Передать</button>'+d.grants.map(g=>'<p>'+nameOf(g.worker)+' до '+fmt(g.until_at)+'<small>'+g.rights.map(k=>actions[k]).join(', ')+'</small><button onclick="send(\'revoke\','+g.worker+')">Отозвать</button></p>').join('')+'</details></section>'
+ if(pool.length)html+='<section><h2>Бригада · '+pool.filter(p=>p.status==='На смене').length+' из '+pool.length+'</h2><small>Ответственный сегодня · '+(d.duty?nameOf(d.duty.worker):'не назначен')+'</small><select onchange="filter=+this.value;draw()">'+options(['Все','На смене','Вне смены'],filter)+'</select>'+pool.filter(p=>!filter||p.status===(filter===1?'На смене':'Вне смены')).map(p=>{
+ let h='<div class="line"><div class="row"><b>'+esc(p.full_name)+'</b><span class="green">'+p.status+'</span></div><small>'+(p.lead?'Бригадир':'Монтажник')+' '+(p.started?clock(p.started):'')+'</small>'
+ if(!s.closed&&p.id!==m){
+ if(p.started&&right('stop'))h+='<button onclick="cancelOther('+p.id+')">Отменить запуск</button>'+'<button onclick="finish('+p.id+')">Завершить</button>'
+ if(!p.started&&right('start'))h+=startBtn(p.id,p.full_name)
+ if(right('write'))h+='<button onclick="manual('+p.id+')">Внести время</button>'
+ }
+ return h+'</div>'}).join('')+'</section>'
+ if(d.entries.length)html+='<section><details><summary>Записи объекта · последние 100</summary>'+d.entries.map(e=>'<div class="line">'+nameOf(e.person_id)+' · '+e.work_date+' · '+esc(e.hours)+' ч<br>'+(e.approved_at?'Принято':e.reviewer?'Проверено':right('check')&&e.person_id!==m?'<button onclick="send(\'check\','+e.person_id+',{value:'+e.id+',revision:'+e.revision+'})">Проверить</button>':'На проверке')+'</div>').join('')+'</details></section>'
+ $('main').innerHTML=html;tick()
+}
+function resolveIssue(value,worker,o){let note=prompt('Укажите решение по отмене. Часы автоматически не начисляются.');if(note?.trim())send('resolve',worker,{value,note},o)}
+function saveSite(){let val=id=>$(id).value.trim()?Number($(id).value.replace(',','.')):null;send('site',1,{lat:val('#lat'),lon:val('#lon'),value:+$('#closed').checked})}
+function delegate(){if(!$('#recipient').value||!$('#until').value)return alert('Укажите сотрудника и срок');send('delegate',+$('#recipient').value,{until:$('#until').value+':00+03:00',rights:[...document.querySelectorAll('.perm:checked')].map(e=>e.value)})}
+function startBtn(id,n){return '<button class="primary hold" onpointerdown="hold(event,'+id+')" oncontextmenu="return false" onpointerup="release()" onpointerleave="release()" onpointercancel="release()" onclick="if(event.detail===0&&confirm(\'Начать смену?\'))send(\'start\','+id+')">'+(id===data.me?'Начать смену':'Начать · '+esc(n))+'<small>'+esc(data.sites.find(o=>o.id===site).name)+' · удерживайте 1,5 с</small></button>'}
+let timer,btn
+function release(){clearInterval(timer);btn?.style.removeProperty('--done');btn=null}
+function hold(ev,id){release();btn=ev.currentTarget;let t=performance.now(),o=site;timer=setInterval(()=>{if(!btn?.isConnected||document.hidden||site!==o)return release();let n=(performance.now()-t)/15;btn.style.setProperty('--done',n+'%');if(n>=100){release();send('start',id,{},o)}},20)}
+window.addEventListener('blur',release)
+function ack(){let r=data.mine;send('ack',data.me,{started:r.started},r.site)}
+function cancelOther(id){let note=prompt('Причина отмены чужой смены');if(note?.trim())send('cancel',id,{started:data.people.find(p=>p.id===id).started,note})}
+function cancelShift(){let r=data.mine,note=prompt('Отменить смену? После 5 минут укажите причину.');if(note!==null)send('cancel',data.me,{started:r.started,note},r.site)}
+function finish(id=data.me){let r=id===data.me?data.mine:data.people.find(p=>p.id===id);form(id,r.started,r.site||site)}
+function manual(id){form(id,null,site)}
+function form(id,started,o){
+ let end=now()
+ box.innerHTML='<h2>'+esc(data.sites.find(x=>x.id===o)?.name||data.mine?.name)+'</h2><small>'+(id===data.me?'Моя смена':nameOf(id))+' · МСК</small><label>Начало<input type="datetime-local" id="start" value="'+msk(started||end-8*3600000)+'" '+(started?'disabled':'')+'></label><label>Окончание<input id="end" type="datetime-local" value="'+msk(end)+'"></label><label>Перерыв, мин<input id="pause" type="number" min="0" value="0"></label><label>Комментарий<input id="note" maxlength="300"></label><b id="timeTotal"></b><button class="primary" id="submit">На проверку</button><button onclick="box.close()">Назад</button>'
+ function values(){return {started:started||$('#start').value+':00+03:00',ended:$('#end').value===msk(end)?new Date(end-1000).toISOString():$('#end').value+':00+03:00',pause:+$('#pause').value,note:$('#note').value}}
+ box.oninput=()=>{let v=values(),h=(Date.parse(v.ended)-Date.parse(v.started))/3600000-v.pause/60;$('#timeTotal').textContent=h>0?h.toFixed(2)+' ч':'Проверьте время'}
+ box.oninput();$('#submit').onclick=()=>send(started?'stop':'manual',id,values(),o);box.showModal()
+}
+function locate(){if(!navigator.geolocation)return toast('Выберите вручную');navigator.geolocation.getCurrentPosition(({coords:c})=>{
+ let a=data.sites.filter(o=>!o.closed&&o.lat!=null&&111195*Math.hypot(c.latitude-o.lat,(c.longitude-o.lon)*Math.cos(c.latitude*Math.PI/180))+c.accuracy<250)
+ if(a.length===1)load(a[0].id,'Проверьте выбранный объект');else toast('Уточните объект вручную')
+},()=>toast('Геолокация недоступна'))}
+setInterval(tick,500)
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!busy&&!btn&&!box.open&&!$('details[open]')&&!document.activeElement.matches('select,input'))load()},60000)
+
+</script>
+<script>
+(()=>{
     const $ = (id) => document.getElementById(id);
     let ctx,
       tab = "entry",
@@ -216,6 +191,7 @@
       });
       if (!r.ok) {
         const e = await r.json().catch(() => ({}));
+        if (r.status===401 && path!=="context" && path!=="login")location.replace("/");
         if (e.detail?.code === "duplicate" && !body.confirm_duplicate) {
           if (confirm(e.detail.message))
             return api(path, method, { ...body, confirm_duplicate: true });
@@ -322,10 +298,7 @@
       ctx = await api("context");
       const query = new URLSearchParams(location.search);
       const view = query.get("view");
-      if (!["mine","entry","review"].includes(view)) {
-        location.replace("/team.html?v=shift2");
-        return;
-      }
+      history.replaceState(null,"","/");
       key = "gk.draft." + ctx.me.id;
       $("adminLink").hidden = ctx.me.id !== 1;
       $("login").hidden = true;
@@ -339,7 +312,7 @@
       reset(read());
       const selected = Number(query.get("site"));
       if (view === "entry" && selected && !editing && !read()?.token && ctx.objects.some(o => o.id === selected)) objects(selected);
-      await show(view === "review" && !manager() ? "mine" : view);
+      await show(["mine","entry","team","review"].includes(view) && (view!=="review"||manager()) ? view : "shift");
     }
     const sum = (rows) =>
       rows.reduce(
@@ -365,10 +338,21 @@
     async function show(t) {
       const id = ++seq;
       tab = t;
+      screenMode=t;
+      const isShift=t==="shift"||t==="team";
+      $("book").hidden=isShift;
+      document.querySelector("main").hidden=!isShift;
+      $("entryTab").hidden=t==="entry"||t==="review";
+      $("entryTab").textContent=read()?.token?"Продолжить черновик":"Внести часы вручную";
+      document.querySelector(".stats").hidden=t!=="mine";
+      $("msg").textContent="";
+      window.scrollTo(0,0);
+      for(const k of ["shift","team","mine","review"])
+        $(k+"Tab").classList.toggle("active",k===t||k==="shift"&&t==="entry");
+      if(isShift){await load();return}
       $("entry").hidden = t !== "entry";
       $("records").hidden = $("filters").hidden = t === "entry";
-      for (const k of ["entry", "mine", "review"])
-        $(k + "Tab").classList.toggle("active", k === t);
+
       $("records").replaceChildren();
       $("summary").textContent = "";
       const mine = await api("entries");
@@ -480,6 +464,7 @@
         password: $("password").value,
       });
       $("password").value = "";
+      history.replaceState(null,"","/");
       await start();
     });
     $("logout").onclick = run(async () => {
@@ -491,7 +476,11 @@
       draft();
     };
     $("entry").oninput = draft;
-    for (const t of ["entry", "mine", "review"])
+    window.enterHours=run(async()=>{
+      if(!editing&&!read()?.token)objects(site);
+      await show("entry");
+    });
+    for (const t of ["shift","team","entry", "mine", "review"])
       $(t + "Tab").onclick = run(() => show(t));
     for (const field of ["range", "month"])
       $(field).onchange = run(() => {
@@ -562,5 +551,6 @@
         $("error").textContent =
           "Нет связи с сервером. Обновите страницу после подключения.";
     });
-  </script>
-</html>
+
+})();
+</script></html>
