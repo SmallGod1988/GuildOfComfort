@@ -25,15 +25,6 @@ def identity(request, c):
     return r["person_id"]
 
 
-def responsible(c, p, o):
-    return bool(
-        c.execute(
-            "SELECT 1 FROM object_responsibles WHERE person_id=%s AND object_id=%s",
-            (p, o),
-        ).fetchone()
-    )
-
-
 class Login(BaseModel):
     username: str
     password: str
@@ -90,13 +81,11 @@ def logout(request: Request, response: Response):
 def context(request: Request):
     with db() as c:
         p = identity(request, c)
-        managed = c.execute(
-            "SELECT object_id FROM object_responsibles WHERE person_id=%s", (p,)
-        ).fetchall()
+        managed = []
         return {
             "closed": c.execute("SELECT closed FROM sheet_policy").fetchone()["closed"],
             "me": c.execute("SELECT * FROM persons WHERE id=%s", (p,)).fetchone(),
-            "objects": c.execute("SELECT * FROM objects ORDER BY name").fetchall(),
+            "objects": [o for o in teams.catalog(c,p) if not o["closed"]],
             "managed": [r["object_id"] for r in managed],
             "people": (
                 c.execute("SELECT * FROM persons ORDER BY full_name").fetchall()
@@ -111,16 +100,8 @@ def entries(request: Request, review: bool = False):
     with db() as c:
         p = identity(request, c)
         return c.execute(
-            "SELECT t.*,p.full_name,o.name AS object_name FROM timesheet t JOIN persons p ON p.id=t.person_id JOIN objects o ON o.id=t.object_id WHERE t.deleted_at IS NULL AND "
-            + (
-                "%s=1"
-                if review and p == 1
-                else (
-                    "EXISTS (SELECT 1 FROM object_responsibles r WHERE r.object_id=t.object_id AND r.person_id=%s)"
-                    if review
-                    else "t.person_id=%s"
-                )
-            )
+            "SELECT t.*,p.full_name,o.name AS object_name,d.started,d.ended,d.pause,d.reviewer,d.note FROM timesheet t JOIN persons p ON p.id=t.person_id JOIN objects o ON o.id=t.object_id LEFT JOIN crew_details d ON d.entry=t.id WHERE t.deleted_at IS NULL AND "
+            + ("%s=1" if review else "t.person_id=%s")
             + " ORDER BY work_date DESC,t.id DESC",
             (p,),
         ).fetchall()
@@ -159,7 +140,7 @@ def check_day(day, closed):
 
 
 def review(c, p, o):
-    return p == 1 or responsible(c, p, o)
+    return p == 1
 
 
 def current(c, entry_id, revision, closed):
@@ -221,8 +202,7 @@ def add(v: NewEntry, request: Request):
             if old["payload"] != payload:
                 raise HTTPException(409, "Отправка уже обработана. Сверьте табель.")
             return {"ok": True, "replay": True}
-        if p != v.person_id and not review(c, p, v.object_id):
-            raise HTTPException(403)
+        teams.authorize(c,p,v.person_id,v.object_id,"write")
         validate(c, v, closed)
         if (
             not v.confirm_duplicate
@@ -257,7 +237,9 @@ def edit(entry_id: int, v: EditEntry, request: Request):
         r = current(c, entry_id, v.revision, closed)
         if p != v.person_id or r["person_id"] != p or r["approved_at"]:
             raise HTTPException(403)
+        teams.authorize(c,p,p,v.object_id,"write")
         validate(c, v, closed, entry_id)
+        c.execute("DELETE FROM crew_details WHERE entry=%s",(entry_id,))
         row = c.execute(
             "UPDATE timesheet SET object_id=%s,work_date=%s,hours=%s,reason=NULL,revision=revision+1 WHERE id=%s RETURNING *",
             (v.object_id, v.work_date, v.hours, entry_id),
@@ -303,6 +285,8 @@ def decide(entry_id: int, v: Decision, request: Request):
             + " WHERE id=%(id)s RETURNING *",
             dict(actor=p, reason=v.reason.strip(), id=entry_id),
         ).fetchone()
+        if action=="Возврат":
+            c.execute("UPDATE crew_details SET reviewer=NULL WHERE entry=%s",(entry_id,))
         return log_change(c, p, action, r, row)
 
 
@@ -325,6 +309,8 @@ def period(v: Period, request: Request):
             (v.closed,),
         ).fetchone():
             raise HTTPException(409, "Есть непроверенные часы за этот период")
+        if v.closed and c.execute("SELECT 1 FROM crew_runs WHERE (started AT TIME ZONE 'Europe/Moscow')::date<=%s UNION ALL SELECT 1 FROM crew_disputes WHERE resolved IS NULL AND (started AT TIME ZONE 'Europe/Moscow')::date<=%s LIMIT 1",(v.closed,v.closed)).fetchone():
+            raise HTTPException(409,"За период есть открытые или спорные смены")
         c.execute("UPDATE sheet_policy SET closed=%s", (v.closed,))
         return log_change(
             c, p, "Граница периода", {"closed": old}, {"closed": v.closed}
@@ -386,7 +372,7 @@ def admin_data(request: Request):
                 "SELECT person_id,username FROM accounts ORDER BY person_id"
             ).fetchall(),
             "access": c.execute(
-                "SELECT person_id,object_id FROM object_responsibles ORDER BY person_id,object_id"
+                "SELECT worker AS person_id,site AS object_id FROM crew_members WHERE lead ORDER BY worker,site"
             ).fetchall(),
         }
 
@@ -479,27 +465,7 @@ def admin_access(v: AdminAccess, request: Request):
             ).fetchone()
         ):
             raise HTTPException(404)
-        if v.enabled:
-            lock(c)
-            if c.execute(
-                "SELECT 1 FROM object_responsibles WHERE object_id=%s AND person_id<>%s",
-                (v.object_id, v.person_id),
-            ).fetchone():
-                raise HTTPException(
-                    409,
-                    "У объекта уже есть ответственный. Сначала снимите прежнее назначение.",
-                )
-            c.execute(
-                "INSERT INTO object_responsibles(person_id,object_id) VALUES(%s,%s) ON CONFLICT DO NOTHING",
-                (v.person_id, v.object_id),
-            )
-        else:
-            c.execute(
-                "DELETE FROM object_responsibles WHERE person_id=%s AND object_id=%s",
-                (v.person_id, v.object_id),
-            )
-        return {"ok": True}
-
+        raise HTTPException(409,"Используйте раздел Бригада")
 
 @app.get("/api/admin/export.xlsx")
 def admin_export(request: Request):
@@ -591,6 +557,8 @@ def admin_export(request: Request):
             },
         )
 
+
+from . import teams
 
 app.mount(
     "/",
