@@ -272,7 +272,7 @@ async function load(id=site,note=''){
  let n=++seq
  try{let x=await api('?site='+id);if(n!==seq)return;
  if(!id&&x.sites.length)return load(x.sites.find(s=>!s.closed)?.id||x.sites[0].id,note)
- site=id;data=x;delta=Date.parse(x.now)-Date.now();summaryAttentionCount(x.disputes?.length||0);draw();toast(note)}
+ site=id;data=x;delta=Date.parse(x.now)-Date.now();window.syncShiftObjects?.(x.sites);summaryAttentionCount(x.disputes?.length||0);draw();toast(note)}
  catch(e){if(id&&n===seq&&e.status===403)return load(0,e.message);toast(e.message)}
 }
 async function send(action,worker,extra={},o=site){
@@ -283,6 +283,7 @@ async function send(action,worker,extra={},o=site){
 function options(a,v){return a.map((n,i)=>'<option value="'+i+'" '+(i===v?'selected':'')+'>'+esc(n)+'</option>').join('')}
 function clock(s){return '<span data-time="'+esc(s)+'"></span>'}
 function tick(){document.querySelectorAll('[data-time]').forEach(x=>{let s=Math.max(0,Math.floor((now()-Date.parse(x.dataset.time))/1000));x.style.color=s>=28800?'#9b4800':'';x.title=s>=28800?'Проверьте время окончания':'';x.textContent=(s>=57600?'Уточните время · ':s>=43200?'Более 12 ч · ':s>=36000?'Продолжаете? · ':s>=28800?'Проверьте · ':'')+[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':')})}
+function canAddObject(d){return d?.me===1&&!viewToken}
 function shiftObjectOptions(d,selected){
  const current=d.mine?.site;
  const groups=[
@@ -294,13 +295,37 @@ function shiftObjectOptions(d,selected){
  return groups.map(([label,keep])=>{
   const list=d.sites.filter(keep);
   return list.length?'<optgroup label="'+label+'">'+list.map(o=>'<option value="'+o.id+'" '+(selected===o.id?'selected':'')+'>'+esc(o.name)+(o.closed?' · закрыт':'')+'</option>').join('')+'</optgroup>':'';
- }).join('');
+ }).join('')+(canAddObject(d)?'<option value="add-object">+ Добавить объект</option>':'');
+}
+function selectShiftObject(select){
+ if(select.value==='add-object'){select.value=String(site);addObject();return}
+ filter=0;load(+select.value);
+}
+function addObject(){
+ if(!canAddObject(data)||busy)return;
+ box.oninput=null;box.onclose=null;
+ box.innerHTML='<h2>Добавить объект</h2><form id="addObjectForm"><label>Название<input id="addObjectName" maxlength="200" required placeholder="Например, Низино" autocomplete="off"></label><p id="addObjectError" role="alert"></p><button class="primary" id="addObjectSave">Добавить</button><button type="button" id="addObjectCancel" onclick="box.close()">Назад</button></form>';
+ box.showModal();
+ $('#addObjectForm').onsubmit=async ev=>{
+  ev.preventDefault();if(busy)return;
+  const name=$('#addObjectName').value.trim(),button=$('#addObjectSave'),cancel=$('#addObjectCancel');
+  if(!name){$('#addObjectError').textContent='Введите название';return;}
+  busy=true;button.disabled=true;cancel.disabled=true;
+  const preventClose=e=>e.preventDefault();box.addEventListener('cancel',preventClose);
+  try{
+   const r=await fetch('/api/admin/objects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
+   if(r.status===401){location.replace('/');return;}
+   const j=await r.json();if(!r.ok)throw Error(typeof j.detail==='string'?j.detail:'Не удалось добавить объект');
+   box.close();filter=0;await load(j.id,'Объект добавлен');window.scrollTo(0,0);
+  }catch(e){if($('#addObjectError'))$('#addObjectError').textContent=e instanceof TypeError?'Нет ответа сервера. Обновите список и проверьте, не создан ли объект.':e.message;}
+  finally{busy=false;button.disabled=false;cancel.disabled=false;box.removeEventListener('cancel',preventClose)}
+ };
 }
 function draw(){
  if(screenMode!=='shift')return
  let d=data,m=d.me,r=d.mine,s=d.sites.find(x=>x.id===site),html=''
  $('#teamTab').hidden=true
- const picker='<label>Объект<select id="shiftObject" onchange="filter=0;load(+this.value)">'+shiftObjectOptions(d,site)+'</select></label>'
+ const picker='<label>Объект<select id="shiftObject" onchange="selectShiftObject(this)">'+shiftObjectOptions(d,site)+'</select></label>'
  const nearby=d.sites.some(o=>o.lat!=null&&!o.closed)?'<button class="quiet" onclick="locate()">Найти объект рядом</button>':''
  const manualMenu='<div class="pair"><button id="manualTime" onclick="manual('+m+')">Начало и конец</button><button id="manualHours" onclick="enterOwnHours()">Всего часов</button></div>'
  const summary=d.summary?.length?'<section class="fold"><details><summary>На смене по объектам</summary>'+d.summary.map(z=>'<p>'+esc(d.sites.find(o=>o.id===z.site)?.name)+' · '+z.running+' из '+z.total+'</p>').join('')+'</details></section>':''
@@ -310,7 +335,7 @@ function draw(){
   if(!r.acknowledged&&r.starter!==m)html+='<p>Смена запущена за вас.</p><button onclick="ack()">Всё верно</button>'
   html+='<button class="stop" onclick="finish()">Завершить смену</button><button class="quiet" onclick="cancelShift()">Отменить ошибочный запуск</button>'
  }else{
-  html+='<span class="state">Смена не начата</span>'+(s?picker+(s.closed?'<small>Выберите открытый объект</small>':'<button class="primary" id="startSelf" onclick="confirmStart('+m+')">Начать смену</button><small>Можно указать время начала</small>')+nearby:'<p>Нет доступных объектов. Обратитесь к администратору.</p>')
+  html+='<span class="state">Смена не начата</span>'+(s?picker+(s.closed?'<small>Выберите открытый объект</small>':'<button class="primary" id="startSelf" onclick="confirmStart('+m+')">Начать смену</button><small>Можно указать время начала</small>')+nearby:(canAddObject(d)?'<button class="primary" onclick="addObject()">+ Добавить объект</button>':'<p>Нет доступных объектов. Обратитесь к администратору.</p>'))
  }
  html+='</section>'
  if(!s){$('main').innerHTML=html;tick();return}
@@ -908,6 +933,7 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
       draft();
     };
     $("entry").oninput = draft;
+    window.syncShiftObjects=(sites)=>{if(ctx)ctx.objects=sites.filter(o=>!o.closed)};
     window.summaryEntry=async (o,r)=>{
       if(busy||ctx.view_only)return;
       if(r){

@@ -478,12 +478,18 @@ def admin_person_edit(pid: int, v: AdminName, request: Request):
 @app.post("/api/admin/objects")
 def admin_object(v: AdminName, request: Request):
     with db() as c:
-        require_admin(request, c)
-        if not v.name.strip():
+        p = require_admin(request, c)
+        name = v.name.strip()
+        if not name:
             raise HTTPException(400, "Введите название")
-        return c.execute(
-            "INSERT INTO objects(name) VALUES(%s) RETURNING id", (v.name.strip(),)
+        lock(c)
+        if c.execute("SELECT 1 FROM objects WHERE lower(btrim(name))=lower(%s) LIMIT 1", (name,)).fetchone():
+            raise HTTPException(409, "Объект с таким названием уже существует. Выберите его или уточните название.")
+        created = c.execute(
+            "INSERT INTO objects(name) VALUES(%s) RETURNING id", (name,)
         ).fetchone()
+        log_change(c,p,"Создание объекта",None,{"id":created["id"],"name":name})
+        return created
 
 
 @app.put("/api/admin/objects/{oid}")
