@@ -39,7 +39,7 @@ def catalog(c,p):
 class Change(BaseModel):
     site:int
     worker:int
-    action:Literal['assign','visibility','site','delegate','revoke','duty','start','stop','cancel','ack','check','manual','resolve']
+    action:Literal['assign','add_member','visibility','site','delegate','revoke','duty','start','stop','cancel','ack','check','manual','resolve']
     value:int=0
     revision:int=0
     rights:list[Right]=[]
@@ -151,6 +151,12 @@ def apply_change(c,p,closed,v,request,now):
     if a=='resolve':
         require_admin(request,c)
         require(v.note.strip() and c.execute("UPDATE crew_disputes SET resolved=%s WHERE id=%s AND worker=%s AND site=%s AND resolved IS NULL RETURNING id",(v.note,v.value,t,o)).fetchone())
+    elif a=='add_member':
+        require_admin(request,c)
+        require(opened(c,o),'Объект закрыт')
+        saved=c.execute('INSERT INTO crew_members(site,worker,lead) VALUES(%s,%s,false) ON CONFLICT(site,worker) DO NOTHING RETURNING worker',(o,t)).fetchone()
+        if not saved:
+            raise HTTPException(409,'Сотрудник уже назначен на объект. Обновите список.')
     elif a in ('assign' ,'visibility','site'):
         require_admin(request,c)
         if a=='assign':
