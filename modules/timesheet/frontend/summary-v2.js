@@ -1,5 +1,5 @@
 /* Сводка v0.2 — визуализация только разрешённых сервером записей. */
-let sv={period:'week',anchor:'',site:0,person:0,sort:'last',status:'all',group:'site',data:null,seq:0};
+let sv={period:'week',anchor:'',site:0,person:0,sort:'last',status:'all',group:'site',data:null,seq:0,attentionOpen:false};
 const svNames={all:'Все записи',pending:'Ожидают подтверждения',approved:'Подтверждённые',returned:'Возвращённые',unchecked:'Без проверки бригадира'};
 function svState(r){return r.reason?'returned':r.approved_at?'approved':r.reviewer?'checked':'pending'}
 function svDays(w){let n=Math.round((Date.parse(w.end)-Date.parse(w.start))/86400000)+1;return Array.from({length:n},(_,i)=>shiftDate(w.start,i))}
@@ -13,6 +13,7 @@ async function summaryLoad(anchor=sv.anchor){
    if(!r.ok)throw Error('Не удалось загрузить сводку');
    let w=await r.json();if(q!==sv.seq||screenMode!=='summary')return;
    sv.data=w;sv.anchor=w.start;
+   summaryAttentionCount(w.disputes?.length||0);
    if(sv.site&&!w.sites.some(s=>s.id===sv.site))sv.site=0;
    if(sv.period==='month'&&!w.people.some(p=>p.id===sv.person))sv.person=w.people.some(p=>p.id===w.me)?w.me:w.people[0]?.id||0;
    summaryRender();
@@ -50,12 +51,34 @@ function svMonthGroup(g,days){
  let first=g.rows[0];let offset=(new Date(days[0]+'T00:00:00Z').getUTCDay()+6)%7;
  return '<div class="sv-calendar">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=>'<small>'+d+'</small>').join('')+'<span></span>'.repeat(offset)+days.map(d=>'<div class="sv-day '+(d===sv.data.today?'sv-today':'')+'"><small>'+d.slice(-2)+'</small>'+svCell(g.rows.filter(r=>r.work_date===d),d,first.person_id,first.object_id)+'</div>').join('')+'</div>'
 }
+function summaryAttentionCount(n){
+ const b=$('#attentionCount');if(!b)return;
+ b.hidden=!n;b.textContent=n||'';b.setAttribute?.('aria-label',n?'Нерешённых отмен: '+n:'');
+}
+function summaryAttention(w){
+ let a=w.me===1&&!w.view_only?w.disputes||[]:[];
+ if(!a.length)return '';
+ return '<div class="sv-attention"><details id="svAttention" '+(sv.attentionOpen?'open':'')+'><summary>Требует внимания <span class="attention-count">'+a.length+'</span></summary><small>Неразобранные отмены смен по всем объектам и датам.</small>'+a.map(x=>'<div class="line"><b>'+esc(x.full_name)+'</b><small>'+esc(x.name)+' · '+fmt(x.started)+' → '+fmt(x.stopped)+' МСК</small><p>'+esc(x.reason)+'</p><button class="sv-resolve" data-dispute="'+x.id+'">Записать решение</button></div>').join('')+'</details></div>';
+}
+function summaryResolve(id){
+ const x=sv.data?.disputes?.find(r=>r.id===id);
+ if(!x||sv.data.view_only||sv.data.me!==1)return;
+ box.innerHTML='<h2>Решение по отмене</h2><p>'+esc(x.full_name)+' · '+esc(x.name)+'</p><small>'+fmt(x.started)+' → '+fmt(x.stopped)+' МСК</small><p>'+esc(x.reason)+'</p><small>Часы автоматически не начисляются. Если сотрудник работал, внесите часы отдельно перед закрытием периода.</small><label>Решение<textarea id="svResolution" maxlength="300" rows="3" placeholder="Например: ошибочный запуск, часы не начислять"></textarea></label><p id="svDialogError" role="alert"></p><button class="primary" id="svResolveSave">Сохранить решение</button><button onclick="box.close()">Назад</button>';
+ box.oninput=null;box.onclose=null;box.showModal();
+ $('#svResolveSave').onclick=async()=>{
+  let note=$('#svResolution').value.trim(),b=$('#svResolveSave');
+  if(!note){$('#svDialogError').textContent='Укажите решение';return;}
+  b.disabled=true;
+  try{await svRequest('team','POST',{site:x.site,worker:x.worker,action:'resolve',value:x.id,note});box.close();await summaryLoad();}
+  catch(e){$('#svDialogError').textContent=e.message;b.disabled=false}
+ };
+}
 function summaryRender(){
  const w=sv.data;if(!w||screenMode!=='summary')return;
  let days=svDays(w),base=w.entries.filter(r=>(!sv.site||r.object_id===sv.site)&&(sv.period==='week'||r.person_id===sv.person));
  let a=svRows(),p=base.filter(r=>!r.approved_at&&!r.reason),ap=base.filter(r=>r.approved_at);
  let periodTitle=sv.period==='week'?svDate(w.start)+' — '+svDate(w.end)+'.'+w.end.slice(0,4):new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(w.start+'T00:00:00Z'));
- let html='<div class="sv-toolbar"><div class="sv-segments"><button data-sv-period="week" class="'+(sv.period==='week'?'on':'')+'">Неделя</button><button data-sv-period="month" class="'+(sv.period==='month'?'on':'')+'">Месяц</button></div><div class="sv-nav"><button id="svPrev" aria-label="Предыдущий период">‹</button><b>'+esc(periodTitle)+'</b><button id="svNext" aria-label="Следующий период">›</button></div><div class="sv-nav"><button id="svNow">Сегодня</button><input id="svDate" aria-label="Выбрать период" type="'+(sv.period==='week'?'date':'month')+'" value="'+(sv.period==='week'?w.start:w.start.slice(0,7))+'"></div></div>';
+ let html=summaryAttention(w)+'<div class="sv-toolbar"><div class="sv-segments"><button data-sv-period="week" class="'+(sv.period==='week'?'on':'')+'">Неделя</button><button data-sv-period="month" class="'+(sv.period==='month'?'on':'')+'">Месяц</button></div><div class="sv-nav"><button id="svPrev" aria-label="Предыдущий период">‹</button><b>'+esc(periodTitle)+'</b><button id="svNext" aria-label="Следующий период">›</button></div><div class="sv-nav"><button id="svNow">Сегодня</button><input id="svDate" aria-label="Выбрать период" type="'+(sv.period==='week'?'date':'month')+'" value="'+(sv.period==='week'?w.start:w.start.slice(0,7))+'"></div></div>';
  html+='<div class="sv-filter">'+svSelect('Объект','svSite',[[0,'Все объекты'],...w.sites.map(s=>[s.id,s.name+(s.closed?' · закрыт':'')])],sv.site);
  if(sv.period==='month')html+=svSelect('Монтажник','svPerson',w.people.map(p=>[p.id,p.full_name]),sv.person);
  html+='<div class="pair">'+svSelect('Сортировка','svSort',[['last','Последняя запись'],['hours','Количество часов'],['name','По алфавиту'],['first','Первая запись'],['pending','К подтверждению'],['staff','Число сотрудников'],['today','Часы сегодня']],sv.sort)+svSelect('Статус','svStatus',Object.entries(svNames),sv.status)+'</div>';
@@ -70,6 +93,8 @@ function summaryRender(){
  if(!groups.length)html+='<div class="sv-group muted">Нет записей в выбранном периоде.</div>';
  html+='<div class="legend"><span class="ok">Принято</span><span class="wait">На проверке</span><span class="back">Возврат</span></div><small>Нажмите на часы для детализации. Возвращённые записи не входят в сумму; активные таймеры появятся после завершения смены.</small>';
  $('#weekPanel').innerHTML=html;
+ if($('#svAttention'))$('#svAttention').ontoggle=e=>{sv.attentionOpen=e.target.open};
+ document.querySelectorAll('.sv-resolve').forEach(b=>b.onclick=()=>summaryResolve(+b.dataset.dispute));
  document.querySelectorAll('[data-sv-period]').forEach(b=>b.onclick=()=>{sv.period=b.dataset.svPeriod;summaryLoad(w.start)});
  $('#svPrev').onclick=()=>svNavigate(-1);$('#svNext').onclick=()=>svNavigate(1);$('#svNow').onclick=()=>summaryLoad('');
  $('#svDate').onchange=e=>summaryLoad(e.target.value+(sv.period==='month'?'-01':''));

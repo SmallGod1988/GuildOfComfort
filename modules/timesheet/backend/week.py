@@ -46,4 +46,10 @@ def week(request:Request,day:date|None=None,site:int=0,mode:Literal["week","mont
             names[e["person_id"]]=e["full_name"]
         people=[{"id":i,"full_name":n} for i,n in sorted(names.items(),key=lambda x:x[1])]
         if not people: people=[c.execute("SELECT id,full_name FROM persons WHERE id=%s",(p,)).fetchone()]
-        return dict(monday=first,start=first,end=end-timedelta(days=1),mode=mode,today=today(),people=people,sites=sites,entries=entries,me=p,view_only=readonly)
+        disputes=[]
+        if p==1 and not readonly:
+            disputes=c.execute("""SELECT d.id,d.site,d.worker,d.started,d.stopped,d.reason,
+                u.full_name,o.name FROM crew_disputes d
+                JOIN persons u ON d.worker=u.id JOIN objects o ON d.site=o.id
+                WHERE d.resolved IS NULL ORDER BY d.started,d.id""").fetchall()
+        return dict(disputes=disputes,monday=first,start=first,end=end-timedelta(days=1),mode=mode,today=today(),people=people,sites=sites,entries=entries,me=p,view_only=readonly)
