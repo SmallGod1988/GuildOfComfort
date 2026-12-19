@@ -34,6 +34,55 @@ dialog{max-height:90dvh;overflow:auto}dialog ul{max-height:35dvh;overflow:auto}
 #weekPanel .ok{background:#d9f5e9;color:#09603f}#weekPanel .wait{background:#fff0c7;color:#714500}#weekPanel .back{background:#ffe0de;color:#932214}
 #previewBanner{padding:10px;background:#ffe8b7;border-radius:12px;margin:6px 0}#previewBanner button{background:white}
 #superMode{background:#daeae6}nav button{font-size:clamp(10px,3vw,13px)}
+body{padding:12px;background:#f4f7f6}
+header{padding:2px 3px 8px;flex-wrap:nowrap}header strong{overflow-wrap:anywhere}
+header details{position:relative}header summary{color:#086554;padding:11px 6px}
+header details div{position:absolute;right:0;top:100%;width:185px;z-index:6;background:white;padding:8px;box-shadow:0 6px 26px #173a3526;border-radius:14px}
+header details :is(a,button,#superMode){display:block;width:100%;background:white;text-align:left;padding:12px;font-size:15px;text-decoration:none}
+nav{background:#f4f7f6;padding:4px 0 8px;gap:0}
+nav button{font-size:clamp(11px,3.2vw,14px);background:transparent;color:#48635d;flex:1 1 auto;padding:5px 3px}
+nav .active{background:#163f37}
+main section{margin:8px 0;padding:16px;border-radius:16px}
+main section.fold{padding:5px 14px}main summary{min-height:44px;padding:11px 0}
+.quiet{background:transparent;color:#086554;font-size:14px;padding:8px}
+.hero{text-align:center;padding:22px 16px 14px}.hero h2{margin:14px 0 4px;overflow-wrap:anywhere}
+.state{display:inline-flex;align-items:center;gap:7px;border-radius:20px;padding:6px 12px;color:#516660;background:#eff3f2;font-size:13px;font-weight:650}
+.state:before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.live{background:#ddf6e9;color:#067256}.hero .timer{font-size:clamp(38px,11vw,56px);letter-spacing:-1px;margin:12px 0 18px}
+.hero label{text-align:left;margin:20px 0 8px}.hero .primary,.hero .stop{font-size:17px;min-height:54px}
+.hero .stop{background:#973e2c;color:white}
+#roster{padding:12px}#roster h2{margin:0;font-size:17px}#roster select{width:auto;font-size:14px}
+#roster .person{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;padding:8px 0;border-top:1px solid #e4eee9}
+#roster .person label{min-width:0;overflow-wrap:anywhere;margin:0;min-height:46px}
+#roster .person small{margin:2px 0;font-weight:400;font-size:12px}
+#roster .person .actions{position:absolute;right:0;top:94%;z-index:4;padding:6px;background:white;box-shadow:0 6px 26px #173a3526;border-radius:12px}
+#roster .actions button{display:block;width:100%;text-align:left;background:white}
+#roster .person summary{list-style:none;padding:10px 6px;font-size:17px!important}
+#roster .person summary::-webkit-details-marker{display:none}
+#roster .person button{padding:9px;font-size:13px}
+#roster .person details summary{color:#48635d;font-size:13px}
+#roster .bulk{top:56px;padding:0 0 4px;border:0}
+#roster .bulk label{font-size:13px;color:#48635d}
+#roster .bulk button:disabled{display:none}
+#roster .bulk button{margin-bottom:6px}
+#ownTeam .pair button,.fold button{overflow-wrap:anywhere}
+#earlier,#ongoing{accent-color:#086554}dialog label:has(input[type=checkbox]){font-size:15px;color:#183b35;padding:9px 0}
+dialog input[type=datetime-local]{min-width:0;width:100%}
+#reviewFilters select{margin:2px 0}
+#selectReview,.reviewPick,.reviewDay{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;color:#163f37;font-size:15px;font-weight:650;margin:0}
+.reviewDay{padding-top:6px;border-top:1px solid #d6e5df}
+.reviewPick p{margin:0!important;overflow-wrap:anywhere}
+#book input[type=checkbox]{accent-color:#086554;flex-shrink:0;height:21px;width:21px}
+.record:has(.reviewPick input:checked){box-shadow:inset 0 0 0 2px #08725c;background:#f0fff8}
+#approveBar{position:sticky;bottom:0;background:#f4f7f6;padding:6px 0 max(6px,env(safe-area-inset-bottom));z-index:3}
+#approveBar button{margin:0;font-size:16px}
+#approvalDetails{overflow:auto;max-height:42dvh;overflow-wrap:anywhere}
+#approvalDetails b{display:block;margin-top:12px}
+#approvalNote{padding:9px;background:#fff3d9;border-radius:8px;font-size:14px}
+#cancelList{width:100%}
+#summary{font-size:14px}
+
+.main-nav{gap:5px;border-bottom:1px solid #e5ece9}.main-nav>button:not([hidden]){flex:1;font-size:15px;border-radius:12px;padding:12px}.my-title{font-size:15px!important;color:#647970;margin:0 0 12px!important;font-weight:650}.sv-toolbar,.sv-filter{display:grid;gap:6px}.sv-segments,.sv-nav{display:flex;align-items:center;gap:5px;justify-content:space-between}.sv-segments button{flex:1;font-size:14px}.sv-segments .on{background:#163f37;color:#fff}.sv-nav button{flex-shrink:0}.sv-nav input{width:auto;max-width:70%;margin:0}.sv-filter label{margin:0}.sv-filter select{margin:3px 0}.sv-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:12px;background:#163f37;color:white;border-radius:14px;margin:12px 0}.sv-stats b{font-size:clamp(15px,4.7vw,21px);white-space:nowrap;display:block}.sv-stats small{color:#d7eae2;font-size:11px}.sv-group{padding:10px 0;margin:12px 0;border:0;border-top:1px solid #e1ebe6;border-radius:0}.sv-group h2{font-size:16px;margin:0;max-width:75%;overflow-wrap:anywhere}.sv-grid{display:grid;grid-template-columns:minmax(61px,1.8fr) repeat(7,minmax(0,1fr)) minmax(30px,1.1fr);align-items:center;gap:2px;margin:10px -2px;font-size:11px;line-height:1.15}.sv-head,.sv-empty,.sv-total{text-align:center}.sv-head small{margin:2px 0;font-size:10px}.sv-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;text-align:left}.sv-cell{min-width:0;width:100%;height:38px;min-height:38px;padding:0 1px;border-radius:7px;letter-spacing:-.3px;font-size:clamp(10px,2.9vw,13px);line-height:1.2}.sv-cell sup{font-size:8px}.sv-total{font-size:11px;overflow-wrap:anywhere}.sv-today{background:#e8f4ec;border-radius:6px}.sv-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;margin-top:8px}.sv-calendar>.sv-day{border-radius:8px;background:#f4f7f6;min-height:60px;padding:3px}.sv-calendar .sv-cell{height:36px}.sv-actions{display:flex;flex-wrap:wrap;gap:5px}.sv-check{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #edf2ef}.sv-check span{flex:1}#svReview{width:auto;flex:1;margin:0}.sv-filter #svSort,.sv-filter #svStatus{font-size:14px}#weekPanel{padding:12px 8px}#weekPanel>small{font-size:11px}.sv-empty{color:#a6b1ac}
 </style>
 <p id="error" role="alert"></p>
 <section id="login">
@@ -51,8 +100,8 @@ dialog{max-height:90dvh;overflow:auto}dialog ul{max-height:35dvh;overflow:auto}
     </section>
     
 <div id="app" hidden>
-<header><strong id="me"></strong><a id="adminLink" href="/admin.html" hidden>Админка</a><button id="superMode" hidden>Суперрежим</button><button id="logout">Выйти</button></header>
-<div id="previewBanner" hidden><b id="previewName"></b> · только просмотр <button id="exitView">Выйти из просмотра</button></div><nav><button id="shiftTab">Моя смена</button><button id="teamTab">Бригада</button><button id="mineTab">Мои часы</button><button id="weekTab">Неделя</button><button id="reviewTab" hidden>Проверка</button></nav>
+<header><strong id="me"></strong><details id="account"><summary>Меню</summary><div><a id="adminLink" href="/admin.html" hidden>Управление</a><button id="superMode" hidden>Суперрежим</button><button id="logout">Выйти</button></div></details></header>
+<div id="previewBanner" hidden><b id="previewName"></b> · только просмотр <button id="exitView">Выйти из просмотра</button></div><nav class="main-nav"><button id="shiftTab">Смена</button><button id="summaryTab">Сводка</button><button id="teamTab" hidden>Бригада</button><button id="mineTab" hidden>Мои часы</button><button id="weekTab" hidden>Неделя</button><button id="reviewTab" hidden>Проверка</button></nav>
 <div id="msg" role="status"></div>
 <section id="weekPanel" hidden></section><main></main><dialog></dialog>
 <div id="book" hidden>
@@ -91,6 +140,10 @@ dialog{max-height:90dvh;overflow:auto}dialog ul{max-height:35dvh;overflow:auto}
         <button class="primary" id="save">Сохранить часы</button>
       </form>
       <div id="filters" hidden>
+        <div id="reviewFilters" hidden>
+          <select id="byState" aria-label="Статус записей"><option value="pending">К подтверждению</option><option value="done">Подтверждённые</option><option value="returned">На исправлении</option><option value="all">Все записи</option></select>
+          <div class="pair"><select id="byPerson" aria-label="Сотрудник"></select><select id="byObject" aria-label="Объект"></select></div>
+        </div>
         <label>Период</label
         ><select id="range">
           <option value="all">Всё время</option>
@@ -101,7 +154,16 @@ dialog{max-height:90dvh;overflow:auto}dialog ul{max-height:35dvh;overflow:auto}
         <div id="summary"></div>
       </div>
       
+<label id="selectReview" hidden><input type="checkbox" id="allChecks">Выбрать все ожидающие в списке</label>
 <section id="records" hidden></section>
+<div id="approveBar" hidden><button class="primary" id="approveList"></button></div>
+<dialog id="approvalDialog" aria-labelledby="approvalTitle">
+<h2 id="approvalTitle">Подтвердить часы?</h2>
+<strong id="approvalTotal"></strong>
+<div id="approvalDetails"></div><p id="approvalNote"></p>
+<button class="primary" id="commitList">Подтвердить выбранные</button>
+<button id="cancelList" onclick="this.closest('dialog').close()">Назад к списку</button>
+</dialog>
 </div></div>
 <script>
 const viewKey='gk.view.session',viewToken=sessionStorage.getItem(viewKey)
@@ -193,6 +255,7 @@ function weekCell(id,d){
  box.showModal()
 }
 let screenMode='shift'
+document.addEventListener('click',e=>{document.querySelectorAll('.person details[open]').forEach(x=>{if(!x.querySelector('summary').contains(e.target))x.open=false});if(!e.target.closest('#account summary'))$('#account').open=false})
 const $=q=>document.querySelector(q),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 let data,site=0,delta=0,filter=0,busy=false,seq=0
 const now=()=>Date.now()+delta,msk=t=>new Date(+new Date(t)+10800000).toISOString().slice(0,16),fmt=t=>msk(t).replace('T',' '),nameOf=id=>esc(data.people.find(p=>p.id===id)?.full_name||'Сотрудник'),right=k=>data.rights?.includes(k),box=$('dialog')
@@ -211,72 +274,110 @@ async function load(id=site,note=''){
 }
 async function send(action,worker,extra={},o=site){
  if(busy)return;busy=true
- try{await api('',{action,worker,site:o,...extra});box.close();await load(site,'Сохранено');window.scrollTo(0,0)}
+ try{await api('',{action,worker,site:o,...extra});box.close();await load(site,action==='check'?'Проверено · ожидает приёмки':'Сохранено');window.scrollTo(0,0)}
  catch(e){if(box.open)alert(e.message);else toast(e.message)}finally{busy=false}
 }
 function options(a,v){return a.map((n,i)=>'<option value="'+i+'" '+(i===v?'selected':'')+'>'+esc(n)+'</option>').join('')}
 function clock(s){return '<span data-time="'+esc(s)+'"></span>'}
 function tick(){document.querySelectorAll('[data-time]').forEach(x=>{let s=Math.max(0,Math.floor((now()-Date.parse(x.dataset.time))/1000));x.style.color=s>=28800?'#9b4800':'';x.title=s>=28800?'Проверьте время окончания':'';x.textContent=(s>=57600?'Уточните время · ':s>=43200?'Более 12 ч · ':s>=36000?'Продолжаете? · ':s>=28800?'Проверьте · ':'')+[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':')})}
 function draw(){
- if(!['shift','team'].includes(screenMode))return
+ if(screenMode!=='shift')return
  let d=data,m=d.me,r=d.mine,s=d.sites.find(x=>x.id===site),html=''
- const team=screenMode==='team'
- $('#teamTab').hidden=!team&&!d.people?.length&&!d.rights?.length&&m!==1
- if(team)html='<h2>Бригада</h2>'
- if(team) for(let x of d.disputes||[])html+='<section><h2>Разбор отмены · '+esc(x.full_name)+'</h2>'+esc(x.name)+' · '+fmt(x.started)+' → '+fmt(x.stopped)+'<p>'+esc(x.reason)+'</p><small>Если нужны часы, внесите их отдельно до закрытия периода.</small><button onclick="resolveIssue('+x.id+','+x.worker+','+x.site+')">Записать решение</button></section>'
- if(r&&!team){
- html+='<section><small>Моя смена · с '+fmt(r.started)+' МСК</small><h2>'+esc(r.name)+'</h2><div class="timer">'+clock(r.started)+'</div>'
- if(!r.acknowledged&&r.starter!==m)html+='<p>Смена запущена за вас.</p><button onclick="ack()">Всё верно</button>'
- html+='<button class="stop" onclick="finish()">Завершить смену</button><button onclick="cancelShift()">Ошибочный запуск</button></section>'
+ $('#teamTab').hidden=true
+ let issues=''
+ for(let x of d.disputes||[])issues+='<section><h2>Разбор отмены · '+esc(x.full_name)+'</h2>'+esc(x.name)+' · '+fmt(x.started)+' → '+fmt(x.stopped)+'<p>'+esc(x.reason)+'</p><small>Если нужны часы, внесите их отдельно до закрытия периода.</small><button onclick="resolveIssue('+x.id+','+x.worker+','+x.site+')">Записать решение</button></section>'
+ const picker='<label>Объект<select id="shiftObject" onchange="filter=0;load(+this.value)">'+d.sites.map(o=>'<option value="'+o.id+'" '+(site===o.id?'selected':'')+'>'+esc(o.name)+(o.closed?' · закрыт':'')+'</option>').join('')+'</select></label>'
+ const nearby=d.sites.some(o=>o.lat!=null&&!o.closed)?'<button class="quiet" onclick="locate()">Найти объект рядом</button>':''
+ const manualMenu='<div class="pair"><button id="manualTime" onclick="manual('+m+')">Начало и конец</button><button id="manualHours" onclick="enterOwnHours()">Всего часов</button></div>'
+ const summary=d.summary?.length?'<section class="fold"><details><summary>На смене по объектам</summary>'+d.summary.map(z=>'<p>'+esc(d.sites.find(o=>o.id===z.site)?.name)+' · '+z.running+' из '+z.total+'</p>').join('')+'</details></section>':''
+ html='<section class="hero"><h2 class="my-title">Моя смена</h2>'
+ if(r){
+  html+='<span class="state live">На смене</span><h2>'+esc(r.name)+'</h2><small>Начало · '+fmt(r.started)+' МСК</small><div class="timer">'+clock(r.started)+'</div>'
+  if(!r.acknowledged&&r.starter!==m)html+='<p>Смена запущена за вас.</p><button onclick="ack()">Всё верно</button>'
+  html+='<button class="stop" onclick="finish()">Завершить смену</button><button class="quiet" onclick="cancelShift()">Отменить ошибочный запуск</button>'
+ }else{
+  html+='<span class="state">Смена не начата</span>'+(s?picker+(s.closed?'<small>Выберите открытый объект</small>':'<button class="primary" id="startSelf" onclick="confirmStart('+m+')">Начать смену</button><small>Можно указать время начала</small>')+nearby:'<p>Нет доступных объектов. Обратитесь к администратору.</p>')
  }
- if(!s){$('main').innerHTML=html+'<section>Нет доступных объектов. Обратитесь к администратору.</section>';tick();return}
- html+='<section><h2>Объект</h2><select id="shiftObject" onchange="filter=0;load(+this.value)">'+d.sites.map(o=>'<option value="'+o.id+'" '+(site===o.id?'selected':'')+'>'+esc(o.name)+(o.closed?' · закрыт':'')+'</option>').join('')+'</select>'
- if(d.summary?.length)html+='<details><summary>На смене по объектам</summary>'+d.summary.map(z=>'<p>'+esc(d.sites.find(o=>o.id===z.site)?.name)+' · '+z.running+' из '+z.total+'</p>').join('')+'</details>'
- if(d.sites.some(o=>o.lat!=null&&!o.closed))html+='<button onclick="locate()">◎ Найти рядом</button>'
- if(!team&&!s.closed&&!r)html+=startBtn(m,s.name)+'<small>Внести вручную</small><div class="pair"><button id="manualTime" onclick="manual('+m+')">Время</button><button id="manualHours" onclick="enterHours()">Часы</button></div>'
- if(s.closed&&!r&&!team)html+='<small>Объект закрыт. Выберите открытый объект.</small>' 
  html+='</section>'
- if(!team){$('main').innerHTML=html;tick();return}
- let pool=d.people.filter(p=>p.lead!=null)
- html+=roster(pool,s)
+ if(!s){$('main').innerHTML=html+issues;tick();return}
+ if(!s.closed)html+='<section class="fold"><details><summary>Внести часы вручную</summary>'+manualMenu+'</details></section>'
+ if(r)html+='<section class="fold">'+picker+nearby+'</section>'
+ let pool=(d.people||[]).filter(p=>p.lead!=null)
+ const crew=pool.length?roster(pool,s):''
+ html+=crew+issues+summary
  if(m===1)html+='<section><details><summary>Назначения и видимость</summary>'+d.people.map(p=>'<div class="line">'+esc(p.full_name)+'<select onchange="send(\'assign\','+p.id+',{value:+this.value})">'+options(['Нет доступа','Монтажник','Бригадир'],p.lead==null?0:p.lead?2:1)+'</select><label>Видимость на назначенных объектах<select onchange="send(\'visibility\','+p.id+',{value:+this.value})">'+options(['0 · Только я','1 · Статусы выбранного объекта','2 · Статусы по объектам','3 · Таймеры и история'],p.lvl)+'</select></label></div>').join('')+'<label>Широта<input id="lat" value="'+(s.lat??'')+'"></label><label>Долгота<input id="lon" value="'+(s.lon??'')+'"></label><label><input id="closed" type="checkbox" '+(s.closed?'checked':'')+'> Закрыть объект</label><button onclick="saveSite()">Сохранить объект</button></details></section>'
  if(!s.closed&&right('lead'))html+='<section><details><summary>Ответственный и передача полномочий</summary><small>Личная смена для управления не нужна.</small><label>Ответственный сегодня<select onchange="send(\'duty\',+this.value)"><option disabled selected>Назначить</option>'+pool.filter(p=>p.lead||p.id===1).map(p=>'<option value="'+p.id+'">'+esc(p.full_name)+'</option>').join('')+'</select></label><label>Кому передать<select id="recipient">'+pool.filter(p=>!p.lead&&p.id!==1).map(p=>'<option value="'+p.id+'">'+esc(p.full_name)+'</option>').join('')+'</select></label>'+Object.entries(actions).map(([k,n],i)=>'<label><input class="perm" type="checkbox" value="'+k+'" '+(i<2?'checked':'')+'> '+n+'</label>').join('')+'<label>До · МСК<input id="until" type="datetime-local" value="'+msk(now()+8*3600000)+'"></label><button class="primary" onclick="delegate()">Передать</button>'+d.grants.map(g=>'<p>'+nameOf(g.worker)+' до '+fmt(g.until_at)+'<small>'+g.rights.map(k=>actions[k]).join(', ')+'</small><button onclick="send(\'revoke\','+g.worker+')">Отозвать</button></p>').join('')+'</details></section>'
- if(d.entries.length)html+='<section><details><summary>Записи объекта · последние 100</summary>'+d.entries.map(e=>'<div class="line">'+nameOf(e.person_id)+' · '+e.work_date+' · '+esc(e.hours)+' ч<br>'+(e.approved_at?'Принято':e.reviewer?'Проверено':right('check')&&e.person_id!==m?'<button onclick="send(\'check\','+e.person_id+',{value:'+e.id+',revision:'+e.revision+'})">Проверить</button>':'На проверке')+'</div>').join('')+'</details></section>'
  $('main').innerHTML=html;tick()
 }
+function confirmMine(r,objectName){
+ return confirm('Подтвердить свои часы? '+objectName+' · '+r.work_date+' · '+r.hours+' ч')
+}
+async function approveMine(id){
+ const row=data.my_checks?.find(e=>e.id===id), o=site
+ if(busy||data.me!==1||!row||!confirmMine(row,data.sites.find(s=>s.id===o).name))return
+ busy=true
+ try{
+  const result=await fetch('/api/entries/'+id+'/approve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:row.revision})})
+  if(!result.ok)throw Error((await result.json()).detail||'Не удалось подтвердить часы')
+  await load(site,'Часы подтверждены')
+ }catch(e){toast(e.message)}finally{busy=false}
+}
+function checkOwn(id,revision){return send('check',data.me,{value:id,revision})}
 function roster(pool,s){
  const m=data.me, here=p=>p.status==='На смене'
- const shown=pool.filter(p=>!filter||here(p)===(filter===1))
- const eligible=p=>!s.closed&&p.id!==m&&(here(p)?right('stop')&&p.started:p.status==='Вне смены'&&right('start'))
- const selected=shown.filter(eligible)
- let html='<section id="roster"><h2>Бригада · '+pool.filter(here).length+' из '+pool.length+'</h2><small>Ответственный сегодня · '+(data.duty?nameOf(data.duty.worker):'не назначен')+'</small>'
- if(!s.closed&&(right('start')||right('stop'))){
-  if(!data.mine)html+='<button class="primary" id="startSelf" onclick="confirmStart('+m+')">Начать свою смену</button>'
-  else if(data.mine.site===s.id)html+='<div class="row"><b>Моя смена · '+clock(data.mine.started)+'</b><button onclick="finish()">Завершить свою</button></div>'
-  else html+='<small>Ваша смена идёт на другом объекте.</small>'
+ const self=pool.find(p=>p.id===m)
+ if(self){
+  const mine=data.mine
+  self.started=mine?.site===s.id?mine.started:null
+  self.status=self.started?'На смене':mine?'На другом объекте':'Вне смены'
  }
- html+='<select aria-label="Статус" onchange="filter=+this.value;draw()">'+options(['Все','На смене','Вне смены'],filter)+'</select>'
- if(selected.length)html+='<div class="bulk"><label><input id="every" type="checkbox" onchange="chooseAll(this.checked)"> Выбрать всех, кроме себя</label><div class="row">'+
+ const shown=pool.filter(p=>!filter||here(p)===(filter===1))
+ const eligible=p=>!s.closed&&(here(p)?right('stop')&&p.started:p.status==='Вне смены'&&right('start'))
+ const selected=shown.filter(eligible)
+ let html='<section id="roster"><div class="row"><h2>Бригада · '+pool.filter(here).length+' из '+pool.length+'</h2><select aria-label="Статус" onchange="filter=+this.value;draw()">'+options(['Все','На смене','Вне смены'],filter)+'</select></div>'
+ if(data.duty)html+='<small>Ответственный · '+nameOf(data.duty.worker)+'</small>'
+ if(selected.length)html+='<div class="bulk"><label><input id="every" type="checkbox" onchange="chooseAll(this.checked)"> Выбрать всех</label><div class="row">'+
  (selected.some(p=>!here(p))?'<button disabled id="batchStart" onclick="previewBatch(false)">Начать смену</button>':'')+
  (selected.some(here)?'<button disabled id="batchStop" onclick="previewBatch(true)">Завершить</button>':'')+'</div></div>'
  for(let p of shown){
   const check=eligible(p)?'<input type="checkbox" class="pick" value="'+p.id+'" onchange="countPicked()"> ':''
-  html+='<div class="line"><div class="row"><label>'+check+'<b>'+esc(p.full_name)+(p.id===m?' · я':'')+'</b></label><small>'+p.status+'</small></div><small>'+(p.lead?'Бригадир':'Монтажник')+' '+(p.started?clock(p.started):'')+'</small>'
-  if(!s.closed&&p.id!==m){
-   if(eligible(p)&&here(p))html+='<button onclick="finish('+p.id+')">Завершить</button> <button onclick="cancelOther('+p.id+')">Отменить запуск</button> '
-   if(eligible(p)&&!here(p))html+='<button class="oneStart" onclick="confirmStart('+p.id+')">Начать смену</button> '
-   if(right('write'))html+='<button onclick="manual('+p.id+')">Внести время</button>'
+  const active=here(p), can=eligible(p)
+  html+='<div class="person"><label>'+check+'<span><b>'+esc(p.full_name)+(p.id===m?' · я':'')+'</b><small class="'+(active?'green':'')+'">'+(p.lead?'Бригадир · ':'')+esc(p.status)+(p.started?' · '+clock(p.started):'')+'</small></span></label>'
+  if(!s.closed){
+   if(can)html+=active?'<button onclick="finish('+p.id+')">Завершить</button>':'<button class="oneStart" onclick="confirmStart('+p.id+')">Начать</button>'
+   if(p.id!==m&&(right('write')||can&&active))html+='<details name="personMenu"><summary aria-label="Ещё · '+esc(p.full_name)+'">•••</summary><div class="actions">'+(right('write')?'<button onclick="manual('+p.id+')">Внести время</button> ':'')+(can&&active?'<button onclick="cancelOther('+p.id+')">Отменить запуск</button>':'')+'</div></details>'
   }
   html+='</div>'
  }
  return html+(shown.length?'':'<small>Нет сотрудников с таким статусом.</small>')+'</section>'
 }
-function confirmStart(id){
+function startChoice(){
+ return '<label><input style="width:auto" type="checkbox" id="earlier"> Указать время начала</label><div id="pastFields" hidden><label>Начало смены · МСК<input required type="datetime-local" id="actualStart" max="'+msk(now())+'" value="'+msk(now())+'"></label><small>Таймер пойдёт с указанного времени. Завершите смену позже.</small></div>'
+}
+function bindChoice(button,early){
+ box.oninput=null
+ const toggle=$('#earlier'),field=$('#actualStart')
+ function update(){
+  $('#pastFields').hidden=!toggle.checked
+  button.textContent=toggle.checked?'Начать с '+(field.value.slice(0,10)===msk(now()).slice(0,10)?field.value.slice(11):field.value.replace('T',' ')):'Начать сейчас'
+ }
+ toggle.checked=!!early
+ toggle.onchange=field.oninput=update
+ update()
+ return ()=>{
+  if(!toggle.checked)return null
+  field.max=msk(now())
+  if(!field.reportValidity())return false
+  return field.value+':00+03:00'
+ }
+}
+function confirmStart(id,early=false){
  if(busy)return
  const who=id===data.me?'Моя смена':nameOf(id)
- box.innerHTML='<h2>Начать смену?</h2><p>'+who+'<br>'+esc(data.sites.find(o=>o.id===site).name)+'</p><button id="confirmOne" class="primary">Начать сейчас</button><button onclick="box.close()">Назад</button>'
+ box.innerHTML='<h2>Начать смену?</h2><p>'+who+'<br>'+esc(data.sites.find(o=>o.id===site).name)+'</p>'+startChoice()+'<button id="confirmOne" class="primary">Начать сейчас</button><button onclick="box.close()">Назад</button>'
  const o=site
- $('#confirmOne').onclick=()=>send('start',id,{},o)
+ const read=bindChoice($('#confirmOne'),early)
+ $('#confirmOne').onclick=()=>{const started=read();if(started!==false)send('start',id,{started},o)}
  box.showModal()
 }
 const picks=()=>[...document.querySelectorAll('.pick')]
@@ -297,15 +398,18 @@ function previewBatch(stop){
  const workers=picks().filter(x=>x.checked).map(x=>data.people.find(p=>p.id===+x.value)).filter(p=>!!p.started===stop)
  if(!workers.length||busy)return
  const o=site
- box.innerHTML='<h2>'+(stop?'Завершить смены':'Начать смены')+' · '+workers.length+'</h2><p>'+esc(data.sites.find(s=>s.id===o).name)+'</p><ul>'+workers.map(p=>'<li>'+esc(p.full_name)+'</li>').join('')+'</ul>'+
- (stop?'<label>Перерыв для каждого, мин<input type="number" min="0" max="1439" id="commonPause" value="0"></label><label>Комментарий<input id="commonNote" maxlength="300"></label><small>У каждого сохранится своё время начала. Часы уйдут на проверку.</small>':'<small>У всех перечисленных смена начнётся одновременно.</small>')+
+ box.innerHTML='<h2>'+(stop?'Завершить смены':'Начать смены')+' · '+workers.length+'</h2><p>'+esc(data.sites.find(s=>s.id===o).name)+'</p><ul>'+workers.map(p=>'<li>'+esc(p.full_name)+(p.id===data.me?' · я':'')+'</li>').join('')+'</ul>'+
+ (stop?'<label>Перерыв для каждого, мин<input type="number" min="0" max="1439" id="commonPause" value="0"></label><label>Комментарий<input id="commonNote" maxlength="300"></label><small>У каждого сохранится своё время начала. Часы уйдут на проверку.</small>':'<small>У всех перечисленных смена начнётся одновременно.</small>'+startChoice())+
  '<button id="confirmBatch" class="primary">'+(stop?'Завершить сейчас':'Начать сейчас')+'</button><button onclick="box.close()">Назад</button>'
+ const readStart=stop?null:bindChoice($('#confirmBatch'))
  $('#confirmBatch').onclick=async()=>{
+  const actual=stop?null:readStart()
+  if(actual===false)return
   if(busy)return
   busy=true
   $('#confirmBatch').disabled=true
   try{
-   const result=await api('/batch',{site:o,action:stop?'stop':'start',workers:workers.map(p=>({worker:p.id,started:p.started||null})),pause:stop?Number($('#commonPause').value):0,note:stop?$('#commonNote').value:''})
+   const result=await api('/batch',{site:o,action:stop?'stop':'start',workers:workers.map(p=>({worker:p.id,started:stop?p.started:actual})),pause:stop?Number($('#commonPause').value):0,note:stop?$('#commonNote').value:''})
    box.close()
    await load(site,(stop?'Завершено смен · ':'Начато смен · ')+result.count)
   }catch(e){
@@ -319,11 +423,7 @@ function previewBatch(stop){
 function resolveIssue(value,worker,o){let note=prompt('Укажите решение по отмене. Часы автоматически не начисляются.');if(note?.trim())send('resolve',worker,{value,note},o)}
 function saveSite(){let val=id=>$(id).value.trim()?Number($(id).value.replace(',','.')):null;send('site',1,{lat:val('#lat'),lon:val('#lon'),value:+$('#closed').checked})}
 function delegate(){if(!$('#recipient').value||!$('#until').value)return alert('Укажите сотрудника и срок');send('delegate',+$('#recipient').value,{until:$('#until').value+':00+03:00',rights:[...document.querySelectorAll('.perm:checked')].map(e=>e.value)})}
-function startBtn(id,n){return '<button class="primary hold" onpointerdown="hold(event,'+id+')" oncontextmenu="return false" onpointerup="release()" onpointerleave="release()" onpointercancel="release()" onclick="if(event.detail===0&&confirm(\'Начать смену?\'))send(\'start\','+id+')">'+(id===data.me?'Начать смену':'Начать · '+esc(n))+'<small>'+esc(data.sites.find(o=>o.id===site).name)+' · удерживайте 1,5 с</small></button>'}
-let timer,btn
-function release(){clearInterval(timer);btn?.style.removeProperty('--done');btn=null}
-function hold(ev,id){release();btn=ev.currentTarget;let t=performance.now(),o=site;timer=setInterval(()=>{if(!btn?.isConnected||document.hidden||site!==o)return release();let n=(performance.now()-t)/15;btn.style.setProperty('--done',n+'%');if(n>=100){release();send('start',id,{},o)}},20)}
-window.addEventListener('blur',release)
+
 function ack(){let r=data.mine;send('ack',data.me,{started:r.started},r.site)}
 function cancelOther(id){let note=prompt('Причина отмены чужой смены');if(note?.trim())send('cancel',id,{started:data.people.find(p=>p.id===id).started,note})}
 function cancelShift(){let r=data.mine,note=prompt('Отменить смену? После 5 минут укажите причину.');if(note!==null)send('cancel',data.me,{started:r.started,note},r.site)}
@@ -331,10 +431,16 @@ function finish(id=data.me){let r=id===data.me?data.mine:data.people.find(p=>p.i
 function manual(id){form(id,null,site)}
 function form(id,started,o){
  let end=now()
- box.innerHTML='<h2>'+esc(data.sites.find(x=>x.id===o)?.name||data.mine?.name)+'</h2><small>'+(id===data.me?'Моя смена':nameOf(id))+' · МСК</small><label>Начало<input type="datetime-local" id="start" value="'+msk(started||end-8*3600000)+'" '+(started?'disabled':'')+'></label><label>Окончание<input id="end" type="datetime-local" value="'+msk(end)+'"></label><label>Перерыв, мин<input id="pause" type="number" min="0" value="0"></label><label>Комментарий<input id="note" maxlength="300"></label><b id="timeTotal"></b><button class="primary" id="submit">На проверку</button><button onclick="box.close()">Назад</button>'
+ box.innerHTML='<h2>'+esc(data.sites.find(x=>x.id===o)?.name||data.mine?.name)+'</h2><small>'+(id===data.me?'Моя смена':nameOf(id))+' · МСК</small><label>Начало<input type="datetime-local" id="start" value="'+msk(started||end-8*3600000)+'" '+(started?'disabled':'')+'></label>'+(!started&&!data.sites.find(x=>x.id===o)?.closed&&(id===data.me?!data.mine:right('start')&&data.people.find(x=>x.id===id)?.status==='Вне смены')?'<label><input style="width:auto" type="checkbox" id="ongoing"> Смена ещё идёт</label>':'')+'<div id="finishFields"><label>Окончание<input id="end" type="datetime-local" value="'+msk(end)+'"></label><label>Перерыв, мин<input id="pause" type="number" min="0" value="0"></label><label>Комментарий<input id="note" maxlength="300"></label></div><b id="timeTotal"></b><button class="primary" id="submit">На проверку</button><button onclick="box.close()">Назад</button>'
  function values(){return {started:started||$('#start').value+':00+03:00',ended:$('#end').value===msk(end)?new Date(end-1000).toISOString():$('#end').value+':00+03:00',pause:+$('#pause').value,note:$('#note').value}}
- box.oninput=()=>{let v=values(),h=(Date.parse(v.ended)-Date.parse(v.started))/3600000-v.pause/60;$('#timeTotal').textContent=h>0?h.toFixed(2)+' ч':'Проверьте время'}
- box.oninput();$('#submit').onclick=()=>send(started?'stop':'manual',id,values(),o);box.showModal()
+ const ongoing=()=>!!$('#ongoing')?.checked
+ box.onclose=()=>{box.oninput=null;box.onclose=null}
+ box.oninput=()=>{
+  $('#finishFields').hidden=ongoing()
+  $('#submit').textContent=ongoing()?'Запустить таймер':'На проверку'
+  if(ongoing()){$('#timeTotal').textContent='Окончание укажете позже';return}
+  let v=values(),h=(Date.parse(v.ended)-Date.parse(v.started))/3600000-v.pause/60;$('#timeTotal').textContent=h>0?h.toFixed(2)+' ч':'Проверьте время'}
+ box.oninput();$('#submit').onclick=()=>ongoing()?send('start',id,{started:values().started},o):send(started?'stop':'manual',id,values(),o);box.showModal()
 }
 function locate(){if(!navigator.geolocation)return toast('Выберите вручную');navigator.geolocation.getCurrentPosition(({coords:c})=>{
  let a=data.sites.filter(o=>!o.closed&&o.lat!=null&&111195*Math.hypot(c.latitude-o.lat,(c.longitude-o.lon)*Math.cos(c.latitude*Math.PI/180))+c.accuracy<250)
@@ -342,9 +448,10 @@ function locate(){if(!navigator.geolocation)return toast('Выберите вр�
 },()=>toast('Геолокация недоступна'))}
 setInterval(tick,500)
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!busy&&!btn&&!$('.pick:checked')&&!box.open&&!$('details[open]')&&!document.activeElement.matches('select,input'))load()},60000)
+setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!busy&&!$('.pick:checked')&&!box.open&&!$('details[open]')&&!document.activeElement.matches('select,input'))load()},60000)
 
 </script>
+<script src="/summary-v2.js?v=20261219"></script>
 <script>
 (()=>{
     const $ = (id) => document.getElementById(id);
@@ -420,7 +527,9 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
       $("object").prepend(new Option("Выберите объект", ""));
       $("object").value = value;
     }
+    let teamEntry=false;
     function reset(d = {}) {
+      teamEntry=false;
       editing = d.editing || null;
       token = d.token || crypto.randomUUID();
       $("day").max = today();
@@ -475,7 +584,7 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
       $("login").hidden = true;
       $("app").hidden = false;
       $("me").textContent = ctx.me.full_name;
-      $("reviewTab").hidden = !manager();
+      $("reviewTab").hidden = true;
       $("personField").hidden = !manager();
       options($("person"), manager() ? ctx.people : [ctx.me], "full_name");
       $("person").required = true;
@@ -483,7 +592,7 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
       reset(ctx.view_only?{}:read());
       const selected = Number(query.get("site"));
       if (view === "entry" && selected && !editing && !read()?.token && ctx.objects.some(o => o.id === selected)) objects(selected);
-      await show(["mine","entry","team","week","review"].includes(view) && (view!=="review"||manager()) ? view : "shift");
+      await show(["mine","entry","team","week","review","summary"].includes(view) ? view : "shift");
     }
     const sum = (rows) =>
       rows.reduce(
@@ -506,43 +615,155 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
         mode === "month" ? today().slice(0, 7) : $("month").value,
       );
     }
+    const pending=r=>!r.approved_at&&!r.reason;
+    const available=r=>pending(r)&&(!ctx.closed||r.work_date>ctx.closed);
+    const reviewState=r=>r.reason?'returned':r.approved_at?'done':'pending';
+    const dayLabel=d=>d.split('-').reverse().join('.');
+    function populateReview(id,rows,field,title,key){
+      const el=$(id),prev=el.value;
+      const pairs=new Map(rows.map(r=>[String(r[field]),r[key]]));
+      el.replaceChildren(new Option(title,''),...[...pairs].sort((a,b)=>a[1].localeCompare(b[1],'ru')).map(([v,n])=>new Option(n,v)));
+      if(pairs.has(prev))el.value=prev;
+    }
+    function reviewRows(source){
+      populateReview('byPerson',source,'person_id','Все сотрудники','full_name');
+      populateReview('byObject',source,'object_id','Все объекты','object_name');
+      const matched=source.filter(r=>period(r)&&(!$('byPerson').value||r.person_id===+$('byPerson').value)&&(!$('byObject').value||r.object_id===+$('byObject').value));
+      const status=$('byState').value;
+      const rows=matched.filter(r=>status==='all'||reviewState(r)===status);
+      $('byState').options[0].textContent='К подтверждению · '+matched.filter(pending).length;
+      $('summary').textContent=rows.length+' записей · '+sum(rows.filter(pending))+' к подтверждению · '+sum(rows.filter(r=>r.approved_at))+' принято';
+      return rows;
+    }
+    function reviewSelection(rows){
+      const picks=[],days=new Map(),all=$('allChecks');
+      const enabled=ctx.me.id===1&&!ctx.view_only&&rows.some(available);
+      $('selectReview').hidden=!enabled;
+      $('approveBar').hidden=true;
+      const selected=()=>picks.filter(x=>x.input.checked).map(x=>x.row);
+      function sync(input,list){
+        const n=list.filter(x=>x.input.checked).length;
+        input.checked=n>0&&n===list.length;
+        input.indeterminate=n>0&&n<list.length;
+      }
+      function update(){
+        const list=selected();
+        sync(all,picks);
+        for(const day of days.values())sync(day.input,day.items);
+        $('approveBar').hidden=!list.length;
+        $('approveList').textContent='Подтвердить · '+list.length+' · '+sum(list);
+      }
+      function toggle(input,list){
+        input.onchange=()=>{for(const x of list)x.input.checked=input.checked;update()};
+      }
+      all.checked=all.indeterminate=false;
+      toggle(all,picks);
+      $('approveList').onclick=()=>previewApproval(selected());
+      for(const row of rows){
+        if(!days.has(row.work_date))days.set(row.work_date,{items:[],rows:[],input:document.createElement('input')});
+        days.get(row.work_date).rows.push(row);
+      }
+      return (r,card)=>{
+        const day=days.get(r.work_date);
+        if(day.rows[0]===r){
+          const title=document.createElement('label');
+          title.className='reviewDay';
+          if(enabled&&day.rows.some(available)){
+            day.input.type='checkbox';
+            day.input.setAttribute('aria-label','Выбрать за '+dayLabel(r.work_date));
+            title.append(day.input);toggle(day.input,day.items);
+          }
+          title.append(dayLabel(r.work_date)+' · '+sum(day.rows));
+          $('records').append(title);
+        }
+        if(!enabled||!available(r))return;
+        const input=document.createElement('input');
+        input.type='checkbox';input.onchange=update;
+        const item={row:r,input};picks.push(item);day.items.push(item);
+        const label=document.createElement('label');
+        label.className='reviewPick';
+        label.append(input,card.firstChild);card.prepend(label);
+      };
+    }
+    function previewApproval(list){
+      if(!list.length||busy)return;
+      const dialog=$('approvalDialog'), groups=new Map();
+      for(const r of list){
+        if(!groups.has(r.person_id))groups.set(r.person_id,[]);
+        groups.get(r.person_id).push(r);
+      }
+      $('approvalTotal').textContent=list.length+' записей · '+sum(list);
+      $('approvalDetails').replaceChildren();
+      for(const [id,items] of groups){
+        const heading=document.createElement('b');
+        heading.textContent=items[0].full_name+(id===ctx.me.id?' · я':'')+' · '+sum(items);
+        $('approvalDetails').append(heading);
+        for(const r of items){
+          const detail=document.createElement('small');
+          detail.textContent=dayLabel(r.work_date)+' · '+r.object_name+' · '+r.hours+' ч';
+          $('approvalDetails').append(detail);
+        }
+      }
+      const unverified=list.filter(r=>!r.reviewer).length;
+      $('approvalNote').textContent=unverified?'Без проверки бригадира · '+unverified:'Все записи проверены бригадиром';
+      $('commitList').disabled=list.length>500;
+      if(list.length>500)$('approvalNote').textContent='Выберите до 500 записей за раз';
+      dialog.oncancel=e=>{if(busy)e.preventDefault()};
+      $('commitList').onclick=async()=>{
+        if(busy)return;
+        busy=true;$('commitList').disabled=$('cancelList').disabled=true;
+        let message;
+        try{
+          const answer=await api('entries/approve-selected','POST',{items:list.map(({id,revision})=>({id,revision}))});
+          message='Подтверждено · '+answer.count+' · '+sum(list);
+        }catch(e){
+          message=e instanceof TypeError?'Связь прервалась. Сверьте статусы перед повтором.':'Группа не подтверждена. '+e.message;
+        }finally{
+          busy=false;$('cancelList').disabled=false;dialog.close();
+        }
+        if(tab==='review'){
+          try{await show('review')}catch(e){message+=' Не удалось обновить список.'}
+          if(tab==='review')$('msg').textContent=message;
+        }
+      };
+      dialog.showModal();$('approvalDetails').scrollTop=0;
+    }
     async function show(t) {
+      if(t==="team")t="shift"; if(["week","mine","review"].includes(t))t="summary";
+      $("reviewFilters").hidden=t!=="review";
+      $("approveBar").hidden=$("selectReview").hidden=true;
       const id = ++seq;
       tab = t;
       screenMode=t;
-      const isShift=t==="shift"||t==="team";
-      $("weekPanel").hidden=t!=="week";
-      $("book").hidden=isShift||t==="week";
+      const isShift=t==="shift";
+      $("weekPanel").hidden=t!=="summary";
+      $("book").hidden=isShift||t==="summary";
       document.querySelector("main").hidden=!isShift;
       $("entryTab").hidden=t==="entry"||t==="review";
       $("entryTab").textContent=read()?.token?"Продолжить черновик":"Внести часы вручную";
-      document.querySelector(".stats").hidden=t!=="mine";
+      document.querySelector("#book .stats").hidden=t!=="mine";
       $("msg").textContent="";
       window.scrollTo(0,0);
-      for(const k of ["shift","team","mine","week","review"])
-        $(k+"Tab").classList.toggle("active",k===t||k==="shift"&&t==="entry");
-      if(t==="week"){await weekLoad();return}
+      for(const k of ["shift","summary","team","mine","week","review"])
+        $(k+"Tab").classList.toggle("active",k===t||k==="summary"&&t==="entry");
+      if(t==="summary"){await summaryLoad();return}
       if(isShift){await load();return}
       $("entry").hidden = t !== "entry";
       $("records").hidden = $("filters").hidden = t === "entry";
 
       $("records").replaceChildren();
       $("summary").textContent = "";
-      const mine = await api("entries");
+      const mine = t==="review"?[]:await api("entries");
       if (id !== seq) return;
       $("total").textContent = sum(mine);
       $("confirmed").textContent = sum(mine.filter((r) => r.approved_at));
       if (t === "entry") return;
-      const rows = (
-        t === "review" ? await api("entries?review=true") : mine
-      ).filter(period);
-      if (id !== seq) return;
-      $("summary").textContent =
-        "За период " +
-        sum(rows) +
-        " · подтверждено " +
-        sum(rows.filter((r) => r.approved_at));
-      if (!rows.length) $("records").textContent = "Пока нет записей";
+      const source=t==="review"?await api("entries?review=true"):mine;
+      if(id!==seq)return;
+      const rows=t==="review"?reviewRows(source):source.filter(period);
+      const attach=t==="review"?reviewSelection(rows):null;
+      if(!attach)$("summary").textContent="За период "+sum(rows)+" · подтверждено "+sum(rows.filter(r=>r.approved_at));
+      if(!rows.length)$("records").textContent=attach&&$("byState").value==="pending"?"Нет часов к подтверждению по выбранным условиям":"Пока нет записей";
       for (const r of rows) {
         const box = document.createElement("article");
         box.className = "record";
@@ -566,8 +787,8 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
         }
         const own = r.person_id === ctx.me.id,
           review = t === "review" && !own;
-        line(r.full_name + " · " + r.hours + " ч");
-        line(r.work_date + " · " + r.object_name);
+        line(r.full_name + (own && attach?" · я":"") + " · " + r.hours + " ч");
+        line(attach?r.object_name:r.work_date + " · " + r.object_name);
         line(
           r.reason
             ? "Вернули на исправление · " + r.reason
@@ -577,6 +798,7 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
         );
         if(r.started) line(new Date(r.started).toLocaleTimeString("ru",{timeZone:"Europe/Moscow"})+" — "+new Date(r.ended).toLocaleTimeString("ru",{timeZone:"Europe/Moscow"})+" · перерыв "+r.pause+" мин");
         if(r.reviewer) line("Проверено бригадиром");
+        else if(attach&&pending(r))line("Без проверки бригадира");
         if(r.note) line(r.note);
         async function act(action, reason = "") {
           try {
@@ -588,10 +810,18 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
             if (tab === t) await show(t);
           }
         }
-        if (ctx.closed && r.work_date <= ctx.closed) line("Период закрыт");
+        if (ctx.view_only) line("Только просмотр");
+        else if (ctx.closed && r.work_date <= ctx.closed) line("Период закрыт");
         else {
+          if (own && ctx.me.id===1 && !ctx.view_only && !r.reason && !r.approved_at)
+            btn("Подтвердить свои часы",()=>confirmMine(r,r.object_name)?act("/approve"):undefined);
+          if (own && ctx.me.id===1 && !ctx.view_only && r.approved_at && t==="review")
+            btn("Вернуть на исправление",()=>{
+              const reason=prompt("Причина возврата своих часов");
+              if(reason?.trim())return act("/reject",reason);
+            });
           if (review && !r.reason) {
-            if (!r.approved_at) btn("Подтвердить", () => act("/approve"));
+            if (!r.approved_at) btn("Подтвердить", () => previewApproval([r]));
             btn("Вернуть", () => {
               let reason = prompt("Причина возврата сотруднику");
               if (reason?.trim()) return act("/reject", reason);
@@ -625,9 +855,9 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
               )
                 return act("");
             });
-          if (own && !r.approved_at && manager())
-            line("Ваши часы проверяет другой ответственный");
+          
         }
+        if(attach)attach(r,box);
         $("records").append(box);
       }
     }
@@ -650,13 +880,27 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
       draft();
     };
     $("entry").oninput = draft;
+    window.summaryEntry=async (o,r)=>{
+      if(busy||ctx.view_only)return;
+      if(r){
+        if(read().token&&!confirm("Заменить текущий черновик?"))return;
+        reset({...r,editing:{id:r.id,revision:r.revision}});draft();
+      }else if(!editing&&!read()?.token){reset({object_id:o||site});draft()}
+      await show("entry");
+    }
+    window.enterOwnHours=run(async()=>{
+      if(busy)return
+      if(!editing&&!read()?.token){reset({object_id:site});draft()}
+      teamEntry=true
+      await show("entry")
+    })
     window.enterHours=run(async()=>{
       if(!editing&&!read()?.token)objects(site);
       await show("entry");
     });
-    for (const t of ["shift","team","entry", "mine", "week", "review"])
+    for (const t of ["shift","summary","team","entry", "mine", "week", "review"])
       $(t + "Tab").onclick = run(() => show(t));
-    for (const field of ["range", "month"])
+    for (const field of ["range", "month","byPerson","byObject","byState"])
       $(field).onchange = run(() => {
         $("month").hidden = $("range").value !== "custom";
         return show(tab);
@@ -692,6 +936,7 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
     $("entry").onsubmit = run(async () => {
       if (busy) return;
       const v = values();
+      const fromTeam=teamEntry && v.person_id===ctx.me.id && v.object_id===site;
       v.hours = Number(v.hours);
       draft();
       busy = true;
@@ -707,7 +952,7 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
         reset();
         $("range").value = "all";
         $("month").hidden = true;
-        await show(v.person_id === ctx.me.id ? "mine" : "review");
+        await show(fromTeam ? "shift" : "summary");
       } finally {
         busy = false;
         fields.forEach((x) => (x.disabled = false));

@@ -188,6 +188,10 @@ class NewEntry(Entry):
 
 class EditEntry(Entry):
     revision: int
+    confirm_duplicate: bool = False
+    started: datetime | None = None
+    ended: datetime | None = None
+    pause: int | None = Field(default=None, ge=0, lt=1440)
 
 
 class Decision(BaseModel):
@@ -245,13 +249,80 @@ def edit(entry_id: int, v: EditEntry, request: Request):
         if p != v.person_id or r["person_id"] != p or r["approved_at"]:
             raise HTTPException(403)
         teams.authorize(c,p,p,v.object_id,"write")
+        detail = c.execute("SELECT * FROM crew_details WHERE entry=%s FOR UPDATE",(entry_id,)).fetchone()
+        if v.started is not None or v.ended is not None or v.pause is not None:
+            start,end,pause=v.started,v.ended,v.pause
+            if (not start or not end or pause is None or not start.tzinfo or not end.tzinfo
+                or not start<end<=datetime.now(timezone.utc) or end-start>timedelta(hours=24)
+                or start.astimezone(teams.MSK).date()!=v.work_date):
+                raise HTTPException(422,"Проверьте начало, окончание и дату смены")
+            calculated=round(Decimal(str((end-start).total_seconds()-60*pause))/3600,2)
+            if calculated<=0 or v.hours!=calculated:
+                raise HTTPException(422,"Часы должны совпадать с интервалом за вычетом перерыва")
+            if c.execute("""SELECT 1 FROM crew_details d JOIN timesheet t ON t.id=d.entry
+                WHERE t.person_id=%s AND t.deleted_at IS NULL AND t.id<>%s
+                AND d.started<%s AND d.ended>%s
+                UNION ALL SELECT 1 FROM crew_runs WHERE worker=%s AND started<%s LIMIT 1""",
+                (p,entry_id,end,start,p,end)).fetchone():
+                raise HTTPException(409,"Смена пересекается с другими записями или активным таймером")
+        elif detail and detail["started"] and v.work_date!=r["work_date"]:
+            raise HTTPException(422,"Для изменения даты укажите уточнённый интервал смены")
         validate(c, v, closed, entry_id)
-        c.execute("DELETE FROM crew_details WHERE entry=%s",(entry_id,))
+        if not v.confirm_duplicate and c.execute("""SELECT 1 FROM timesheet
+            WHERE person_id=%s AND object_id=%s AND work_date=%s AND hours=%s
+            AND deleted_at IS NULL AND id<>%s LIMIT 1""",
+            (v.person_id,v.object_id,v.work_date,v.hours,entry_id)).fetchone():
+            raise HTTPException(409,{"code":"duplicate","message":"После исправления появится такая же запись. Подтвердить осознанное дублирование?"})
+        # Keep the original measured interval on total-only corrections and log both versions.
+        # An explicit interval correction changes the interval atomically with the hours.
+        if v.started is not None:
+            c.execute("""INSERT INTO crew_details(entry,started,ended,pause,starter) VALUES(%s,%s,%s,%s,%s)
+                ON CONFLICT(entry) DO UPDATE SET started=excluded.started,ended=excluded.ended,pause=excluded.pause,reviewer=NULL""",
+                (entry_id,v.started,v.ended,v.pause,p))
+        else:
+            c.execute("UPDATE crew_details SET reviewer=NULL WHERE entry=%s",(entry_id,))
         row = c.execute(
             "UPDATE timesheet SET object_id=%s,work_date=%s,hours=%s,reason=NULL,revision=revision+1 WHERE id=%s RETURNING *",
             (v.object_id, v.work_date, v.hours, entry_id),
         ).fetchone()
-        return log_change(c, p, "Исправление", r, row)
+        after_detail=c.execute("SELECT * FROM crew_details WHERE entry=%s",(entry_id,)).fetchone()
+        return log_change(c, p, "Исправление", {**r,"crew_details":detail}, {**row,"crew_details":after_detail})
+
+
+class ApprovalItem(BaseModel):
+    id: int = Field(gt=0)
+    revision: int
+
+
+class ApprovalList(BaseModel):
+    items: list[ApprovalItem] = Field(min_length=1, max_length=500)
+
+
+def approve_record(c, actor, record):
+    if not review(c, actor, record["object_id"]) or (actor == record["person_id"] and actor != 1):
+        raise HTTPException(403, "Нет прав на подтверждение записи")
+    if record["approved_at"] or record["reason"]:
+        raise HTTPException(409, "Запись не ожидает проверки")
+    row = c.execute(
+        "UPDATE timesheet SET revision=revision+1, approved_at=now(), approved_by=%s WHERE id=%s RETURNING *",
+        (actor, record["id"]),
+    ).fetchone()
+    return log_change(c, actor, "Подтверждение", record, row)
+
+
+@app.post("/api/entries/approve-selected")
+def approve_selected(v: ApprovalList, request: Request):
+    with db() as c:
+        actor = identity(request, c)
+        if actor != 1 or request.headers.get("X-View-Only"):
+            raise HTTPException(403, "Только для администратора")
+        if len({item.id for item in v.items}) != len(v.items):
+            raise HTTPException(422, "Запись выбрана дважды")
+        closed = lock(c)
+        records = [current(c, x.id, x.revision, closed) for x in v.items]
+        for record in records:
+            approve_record(c, actor, record)
+        return {"count": len(records)}
 
 
 @app.post("/api/entries/{entry_id}/approve")
@@ -270,15 +341,10 @@ def decide(entry_id: int, v: Decision, request: Request):
                 raise HTTPException(403)
             action, change = "Удаление", "deleted_at=now()"
         else:
-            if not manager or own:
-                raise HTTPException(403, "Нужен другой ответственный")
+            if not manager or (own and p != 1):
+                raise HTTPException(403, "Нет прав на подтверждение или возврат записи")
             if request.url.path.endswith("/approve"):
-                if r["approved_at"] or r["reason"]:
-                    raise HTTPException(409, "Запись не ожидает проверки")
-                action, change = (
-                    "Подтверждение",
-                    "approved_at=now(),approved_by=%(actor)s",
-                )
+                return approve_record(c, p, r)
             else:
                 if not v.reason.strip():
                     raise HTTPException(422, "Укажите причину возврата")

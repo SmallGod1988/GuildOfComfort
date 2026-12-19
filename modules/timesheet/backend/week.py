@@ -1,39 +1,49 @@
 from datetime import date,timedelta
+from calendar import monthrange
+from typing import Literal
 from .main import app, db, identity, today, Request, HTTPException
-from .teams import catalog,powers
-
+from .teams import catalog,powers,member,opened
 
 @app.get("/api/week")
-def week(request:Request,day:date|None=None,site:int=0):
+def week(request:Request,day:date|None=None,site:int=0,mode:Literal["week","month"]="week"):
     with db() as c:
         p=identity(request,c)
-        monday=day or today()
-        monday-=timedelta(days=monday.weekday())
-        if not date(2000,1,1)<=monday<=date(2099,12,31):
+        anchor=day or today()
+        if not date(2000,1,1)<=anchor<=date(2099,12,31):
             raise HTTPException(422,"Проверьте дату")
-        end=monday+timedelta(days=7)
+        first=anchor-timedelta(days=anchor.weekday()) if mode=="week" else anchor.replace(day=1)
+        end=first+timedelta(days=7 if mode=="week" else monthrange(first.year,first.month)[1])
         sites=catalog(c,p)
-        available=[s['id'] for s in sites]
-        if site and site not in available:
-            raise HTTPException(403)
         level=(c.execute("SELECT lvl FROM crew_visibility WHERE worker=%s",(p,)).fetchone() or {"lvl":1})["lvl"]
-        scope=[o for o in available if (not site or site==o) and
-               (p==1 or level==3 or "check" in powers(c,p,o))]
-        people=c.execute("""SELECT id,full_name FROM persons u
-            WHERE (%s=1 AND %s=0) OR (id=%s AND %s=0)
-            OR EXISTS(SELECT 1 FROM crew_members m WHERE m.worker=u.id AND
-             (m.site=ANY(%s) OR (m.worker=%s AND m.site=%s)))
-            ORDER BY full_name,id""",(p,site,p,site,scope,p,site)).fetchall()
-        entries=c.execute("""SELECT t.person_id,t.work_date,t.hours,t.approved_at,t.reason,
-            o.name,d.started,d.ended,d.pause,d.reviewer
-            FROM timesheet t JOIN objects o ON o.id=t.object_id
+        available=[s['id'] for s in sites]
+        historical=c.execute("""SELECT DISTINCT o.id,o.name,true AS closed FROM timesheet t JOIN objects o ON o.id=t.object_id
+            WHERE t.person_id=%s AND t.deleted_at IS NULL AND t.object_id<>ALL(%s) ORDER BY o.name""",(p,available)).fetchall() if available else c.execute("""SELECT DISTINCT o.id,o.name,true AS closed FROM timesheet t JOIN objects o ON o.id=t.object_id WHERE t.person_id=%s AND t.deleted_at IS NULL ORDER BY o.name""",(p,)).fetchall()
+        sites=sites+historical
+        if site and site not in [s["id"] for s in sites]:
+            raise HTTPException(403,"Нет доступа к объекту")
+        rights={o:powers(c,p,o) for o in available}
+        scope=[o for o in available if p==1 or level==3 or "check" in rights[o]]
+        entries=c.execute("""SELECT t.id,t.person_id,t.object_id,t.work_date,t.hours,t.approved_at,t.reason,t.revision,
+            u.full_name,o.name,d.started,d.ended,d.pause,d.reviewer,d.note
+            FROM timesheet t JOIN objects o ON o.id=t.object_id JOIN persons u ON u.id=t.person_id
             LEFT JOIN crew_details d ON d.entry=t.id
             WHERE t.deleted_at IS NULL AND t.work_date>=%s AND t.work_date<%s
             AND (%s=0 OR t.object_id=%s)
             AND (t.person_id=%s OR %s=1 OR (t.object_id=ANY(%s)
             AND EXISTS(SELECT 1 FROM crew_members m WHERE m.site=t.object_id AND m.worker=t.person_id)))
-            ORDER BY work_date,t.id""",(monday,end,site,site,p,p,scope)).fetchall()
-        missing={e["person_id"] for e in entries}-{x["id"] for x in people}
-        if missing:
-            people+=c.execute("SELECT id,full_name FROM persons WHERE id=ANY(%s) ORDER BY full_name",(list(missing),)).fetchall()
-        return dict(monday=monday,today=today(),people=people,sites=sites,entries=entries)
+            ORDER BY work_date,t.id""",(first,end,site,site,p,p,scope)).fetchall()
+        closed=c.execute("SELECT closed FROM sheet_policy").fetchone()["closed"]
+        readonly=bool(request.headers.get("X-View-Only"))
+        names={}
+        for e in entries:
+            oid=e["object_id"]; own=e["person_id"]==p; active=not readonly and (not closed or e["work_date"]>closed)
+            pending=not e["reason"] and not e["approved_at"]; rr=rights.get(oid,[])
+            e["can_edit"]=bool(active and own and not e["approved_at"] and opened(c,oid) and member(c,p,oid))
+            e["can_delete"]=bool(active and (own or p==1) and not e["approved_at"])
+            e["can_approve"]=bool(active and p==1 and pending)
+            e["can_reject"]=bool(active and p==1 and not e["reason"])
+            e["can_check"]=bool(active and p!=1 and pending and not e["reviewer"] and "check" in rr and (not own or "lead" in rr))
+            names[e["person_id"]]=e["full_name"]
+        people=[{"id":i,"full_name":n} for i,n in sorted(names.items(),key=lambda x:x[1])]
+        if not people: people=[c.execute("SELECT id,full_name FROM persons WHERE id=%s",(p,)).fetchone()]
+        return dict(monday=first,start=first,end=end-timedelta(days=1),mode=mode,today=today(),people=people,sites=sites,entries=entries,me=p,view_only=readonly)

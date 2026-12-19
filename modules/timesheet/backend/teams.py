@@ -87,6 +87,13 @@ def team(request:Request,site:int=0):
             result['grants']=c.execute('SELECT worker,rights,until_at FROM crew_grants WHERE site=%s AND issuer=%s AND until_at>now()',(site,p)).fetchall()
         if rights or lvl:
             result['duty']=c.execute('SELECT worker FROM crew_duty WHERE site=%s AND day=%s',(site,today())).fetchone()
+        if 'lead' in rights:
+            result['my_checks']=c.execute('''SELECT t.id,t.hours,t.work_date,t.revision,d.started,d.ended,d.pause
+              FROM timesheet t LEFT JOIN crew_details d ON d.entry=t.id
+              WHERE t.object_id=%s AND t.person_id=%s AND t.deleted_at IS NULL
+              AND t.reason IS NULL AND t.approved_at IS NULL AND (d.reviewer IS NULL OR %s=1)
+              AND t.work_date>COALESCE((SELECT closed FROM sheet_policy),'-infinity'::date)
+              ORDER BY work_date DESC,t.id DESC''',(site,p,p)).fetchall()
         if 'check' in rights or lvl==3:
             result['entries']=c.execute('''SELECT t.id,t.person_id,t.hours,t.work_date,t.approved_at,t.revision,d.reviewer
               FROM timesheet t JOIN crew_members m ON t.person_id=m.worker AND m.site=t.object_id
@@ -122,8 +129,8 @@ def batch(v:Batch,request:Request):
         closed=lock(c)
         require(v.action in powers(c,p,v.site) and opened(c,v.site))
         ids={item.worker for item in v.workers}
-        if len(ids)!=len(v.workers) or p in ids:
-            raise HTTPException(422,'Выберите сотрудников без повторов. Свою смену ведите отдельно.')
+        if len(ids)!=len(v.workers):
+            raise HTTPException(422,'Выберите сотрудников без повторов.')
         # All rows share the same transaction, time and normal shift checks.
         at=datetime.now(MSK)
         for item in v.workers:
@@ -148,6 +155,8 @@ def apply_change(c,p,closed,v,request,now):
         require_admin(request,c)
         if a=='assign':
             require(v.value in (0,1,2))
+            if v.value==0 and r and r["site"]==o:
+                raise HTTPException(409,"У сотрудника активная смена. Сначала завершите или отмените её, затем снимите доступ.")
             before=c.execute('SELECT * FROM crew_members WHERE site=%s AND worker=%s',(o,t)).fetchone()
             if not before or v.value!=1+int(before['lead']):
                 c.execute('DELETE FROM crew_grants WHERE site=%s AND (issuer=%s OR worker=%s)',(o,t,t))
@@ -160,6 +169,8 @@ def apply_change(c,p,closed,v,request,now):
             c.execute('INSERT INTO crew_visibility VALUES(%s,%s) ON CONFLICT(worker) DO UPDATE SET lvl=excluded.lvl',(t,v.value))
         else:
             require((v.lat is None)==(v.lon is None))
+            if v.value and c.execute("SELECT 1 FROM crew_runs WHERE site=%s LIMIT 1",(o,)).fetchone():
+                raise HTTPException(409,"На объекте есть активные смены. Сначала завершите их.")
             c.execute('INSERT INTO crew_sites VALUES(%s,%s,%s,%s) ON CONFLICT(site) DO UPDATE SET closed=excluded.closed,lat=excluded.lat,lon=excluded.lon',(o,bool(v.value),v.lat,v.lon))
             if v.value:
                 c.execute('DELETE FROM crew_grants WHERE site=%s',(o,))
@@ -174,16 +185,35 @@ def apply_change(c,p,closed,v,request,now):
                 require(member(c,t,o)==1 and v.rights and v.until and v.until.tzinfo and v.until>datetime.now(MSK))
                 c.execute('INSERT INTO crew_grants VALUES(%s,%s,%s,%s,%s)',(o,p,t,v.rights,v.until))
     elif a=='check':
-        require(t!=p and 'check' in powers(c,p,o) and member(c,t,o))
-        require(c.execute('SELECT 1 FROM timesheet WHERE id=%s AND person_id=%s AND object_id=%s AND revision=%s AND deleted_at IS NULL AND approved_at IS NULL AND reason IS NULL',(v.value,t,o,v.revision)).fetchone())
-        c.execute('INSERT INTO crew_details(entry,reviewer) VALUES(%s,%s) ON CONFLICT(entry) DO UPDATE SET reviewer=excluded.reviewer',(v.value,p))
+        rights=powers(c,p,o)
+        require('check' in rights and member(c,t,o) and (p!=t or 'lead' in rights))
+        row=c.execute('''SELECT work_date FROM timesheet WHERE id=%s AND person_id=%s
+          AND object_id=%s AND revision=%s AND deleted_at IS NULL AND approved_at IS NULL
+          AND reason IS NULL FOR UPDATE''',(v.value,t,o,v.revision)).fetchone()
+        if not row:
+            raise HTTPException(409,'Запись изменилась. Обновите список.')
+        if closed and row['work_date']<=closed:
+            raise HTTPException(409,'Период закрыт')
+        saved=c.execute('''INSERT INTO crew_details(entry,reviewer) VALUES(%s,%s)
+          ON CONFLICT(entry) DO UPDATE SET reviewer=excluded.reviewer
+          WHERE crew_details.reviewer IS NULL RETURNING entry''',(v.value,p)).fetchone()
+        if not saved:
+            raise HTTPException(409,'Запись уже проверена. Обновите список.')
     elif a=='start':
         authorize(c,p,t,o,'start')
         if r:
             raise HTTPException(409,'Смена уже идёт')
-        if closed and today()<=closed:
+        start=v.started or now
+        if not start.tzinfo or start>now:
+            raise HTTPException(422,'Укажите время начала не позже текущего времени МСК')
+        if now-start>=timedelta(hours=24):
+            raise HTTPException(422,'Смена длится 24 часа или больше. Внесите завершённую смену вручную.')
+        if closed and start.astimezone(MSK).date()<=closed:
             raise HTTPException(409,'Период закрыт')
-        c.execute('INSERT INTO crew_runs(worker,site,starter,started) VALUES(%s,%s,%s,%s)',(t,o,p,now))
+        if c.execute('''SELECT 1 FROM crew_details d JOIN timesheet t ON t.id=d.entry
+          WHERE t.person_id=%s AND t.deleted_at IS NULL AND d.started<%s AND d.ended>%s''',(t,now,start)).fetchone():
+            raise HTTPException(409,'Смена пересекается с записанным временем')
+        c.execute('INSERT INTO crew_runs(worker,site,starter,started) VALUES(%s,%s,%s,%s)',(t,o,p,start))
     else:
         if a=='manual':
             authorize(c,p,t,o,'write')
