@@ -270,8 +270,9 @@ async function api(url,body){
 }
 async function load(id=site,note=''){
  let n=++seq
- try{let x=await api('?site='+id);if(!id&&x.sites.length)return load(x.sites.find(s=>!s.closed)?.id||x.sites[0].id,note)
- if(n!==seq)return;site=id;data=x;delta=Date.parse(x.now)-Date.now();summaryAttentionCount(x.disputes?.length||0);draw();toast(note)}
+ try{let x=await api('?site='+id);if(n!==seq)return;
+ if(!id&&x.sites.length)return load(x.sites.find(s=>!s.closed)?.id||x.sites[0].id,note)
+ site=id;data=x;delta=Date.parse(x.now)-Date.now();summaryAttentionCount(x.disputes?.length||0);draw();toast(note)}
  catch(e){if(id&&n===seq&&e.status===403)return load(0,e.message);toast(e.message)}
 }
 async function send(action,worker,extra={},o=site){
@@ -282,11 +283,24 @@ async function send(action,worker,extra={},o=site){
 function options(a,v){return a.map((n,i)=>'<option value="'+i+'" '+(i===v?'selected':'')+'>'+esc(n)+'</option>').join('')}
 function clock(s){return '<span data-time="'+esc(s)+'"></span>'}
 function tick(){document.querySelectorAll('[data-time]').forEach(x=>{let s=Math.max(0,Math.floor((now()-Date.parse(x.dataset.time))/1000));x.style.color=s>=28800?'#9b4800':'';x.title=s>=28800?'Проверьте время окончания':'';x.textContent=(s>=57600?'Уточните время · ':s>=43200?'Более 12 ч · ':s>=36000?'Продолжаете? · ':s>=28800?'Проверьте · ':'')+[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':')})}
+function shiftObjectOptions(d,selected){
+ const current=d.mine?.site;
+ const groups=[
+  ['Текущая смена',o=>!o.closed&&o.id===current],
+  ['Последние объекты',o=>!o.closed&&o.id!==current&&o.last_day],
+  ['Другие объекты',o=>!o.closed&&o.id!==current&&!o.last_day],
+  ['Закрытые объекты',o=>o.closed]
+ ];
+ return groups.map(([label,keep])=>{
+  const list=d.sites.filter(keep);
+  return list.length?'<optgroup label="'+label+'">'+list.map(o=>'<option value="'+o.id+'" '+(selected===o.id?'selected':'')+'>'+esc(o.name)+(o.closed?' · закрыт':'')+'</option>').join('')+'</optgroup>':'';
+ }).join('');
+}
 function draw(){
  if(screenMode!=='shift')return
  let d=data,m=d.me,r=d.mine,s=d.sites.find(x=>x.id===site),html=''
  $('#teamTab').hidden=true
- const picker='<label>Объект<select id="shiftObject" onchange="filter=0;load(+this.value)">'+d.sites.map(o=>'<option value="'+o.id+'" '+(site===o.id?'selected':'')+'>'+esc(o.name)+(o.closed?' · закрыт':'')+'</option>').join('')+'</select></label>'
+ const picker='<label>Объект<select id="shiftObject" onchange="filter=0;load(+this.value)">'+shiftObjectOptions(d,site)+'</select></label>'
  const nearby=d.sites.some(o=>o.lat!=null&&!o.closed)?'<button class="quiet" onclick="locate()">Найти объект рядом</button>':''
  const manualMenu='<div class="pair"><button id="manualTime" onclick="manual('+m+')">Начало и конец</button><button id="manualHours" onclick="enterOwnHours()">Всего часов</button></div>'
  const summary=d.summary?.length?'<section class="fold"><details><summary>На смене по объектам</summary>'+d.summary.map(z=>'<p>'+esc(d.sites.find(o=>o.id===z.site)?.name)+' · '+z.running+' из '+z.total+'</p>').join('')+'</details></section>':''

@@ -30,11 +30,22 @@ def authorize(c,p,t,o,right):
     require(opened(c,o) and member(c,t,o) and (p==t or right in powers(c,p,o)))
 
 def catalog(c,p):
-    return c.execute('''SELECT o.*,s.lat,s.lon,coalesce(s.closed,false) closed,
-      coalesce(m.lead,false) lead FROM objects o LEFT JOIN crew_sites s ON s.site=o.id
+    return c.execute("""SELECT o.*,s.lat,s.lon,coalesce(s.closed,false) closed,
+      coalesce(m.lead,false) lead,h.last_day
+      FROM objects o LEFT JOIN crew_sites s ON s.site=o.id
       LEFT JOIN crew_members m ON m.site=o.id AND m.worker=%s
+      LEFT JOIN crew_runs r ON r.site=o.id AND r.worker=%s
+      LEFT JOIN LATERAL (
+        SELECT coalesce((d.ended AT TIME ZONE 'Europe/Moscow')::date,t.work_date) last_day,
+          coalesce(d.ended,t.created_at) last_moment,t.id last_id
+        FROM timesheet t LEFT JOIN crew_details d ON d.entry=t.id
+        WHERE t.object_id=o.id AND t.person_id=%s AND t.deleted_at IS NULL AND t.reason IS NULL
+        ORDER BY last_day DESC,last_moment DESC,last_id DESC LIMIT 1
+      ) h ON true
       WHERE %s=1 OR (m.worker IS NOT NULL AND NOT coalesce(s.closed,false))
-      ORDER BY (SELECT max(work_date) FROM timesheet t WHERE t.object_id=o.id AND t.person_id=%s AND deleted_at IS NULL) DESC NULLS LAST,o.name''',(p,p,p)).fetchall()
+      ORDER BY coalesce(s.closed,false),(r.worker IS NOT NULL) DESC,
+        h.last_day DESC NULLS LAST,h.last_moment DESC NULLS LAST,h.last_id DESC NULLS LAST,
+        lower(o.name),o.name,o.id""",(p,p,p,p)).fetchall()
 
 class Change(BaseModel):
     site:int
