@@ -17,7 +17,7 @@ async function summaryLoad(anchor=sv.anchor){
    if(sv.site&&!w.sites.some(s=>s.id===sv.site))sv.site=0;
    if(sv.period==='month'&&!w.people.some(p=>p.id===sv.person))sv.person=w.people.some(p=>p.id===w.me)?w.me:w.people[0]?.id||0;
    summaryRender();
- }catch(e){if(q===sv.seq)panel.innerHTML='<p role="alert">'+esc(e.message)+'</p><button id="svRetry">Повторить</button>';if($('#svRetry'))$('#svRetry').onclick=()=>summaryLoad()}
+ }catch(e){if(q===sv.seq&&screenMode==='summary')panel.innerHTML='<p role="alert">'+esc(e.message)+'</p><button id="svRetry">Повторить</button>';if($('#svRetry'))$('#svRetry').onclick=()=>summaryLoad()}
 }
 function svNavigate(step){if(!sv.data)return;let d=sv.data.start;if(sv.period==='week')return summaryLoad(shiftDate(d,step*7));let a=d.split('-').map(Number);return summaryLoad(new Date(Date.UTC(a[0],a[1]-1+step,1)).toISOString().slice(0,10))}
 function svMatches(r){return sv.status==='all'||(sv.status==='unchecked'?!r.reason&&!r.approved_at&&!r.reviewer:sv.status==='pending'?!r.reason&&!r.approved_at:svState(r)===sv.status)}
@@ -31,11 +31,19 @@ function svGroups(a,by){
  for(let r of a){let id=by==='site'?r.object_id:r.person_id,name=by==='site'?r.name:r.full_name;if(!groups.has(id))groups.set(id,{id,name,rows:[]});groups.get(id).rows.push(r)}
  return [...groups.values()].sort((a,b)=>{let x=svSortKey(a),y=svSortKey(b),v=typeof x==='number'?x-y:sv.sort==='last'?String(y).localeCompare(x):String(x).localeCompare(y,'ru');return v||a.name.localeCompare(b.name,'ru')});
 }
+function svMoney(value){return new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(Number(value)).replace(/\s/g,'')+' ₽'}
+function svCellMoney(rows){
+ let active=rows.filter(r=>!r.reason);
+ if(!active.length||!active.every(r=>Object.prototype.hasOwnProperty.call(r,'rate')))return '';
+ if(active.some(r=>r.amount==null))return '<span class="sv-money" title="Ставка не задана">—</span>';
+ let cents=active.reduce((a,r)=>a+Math.round(Number(r.amount)*100),0);
+ return '<span class="sv-money">'+svMoney(cents/100)+'</span>';
+}
 function svCell(rows,d,p,o){
  if(!rows.length)return '<span class="sv-empty">·</span>';
  let cls=rows.some(r=>r.reason)?'back':rows.some(r=>!r.approved_at)?'wait':'ok';
  let n=rows.every(r=>r.reason)?'↺':hh(sumHours(rows));
- return '<button class="sv-cell '+cls+'" data-person="'+p+'" data-site="'+o+'" data-day="'+d+'" aria-label="Записи '+svDate(d)+'">'+n+(rows.length>1?'<sup>+</sup>':'')+'</button>';
+ return '<button class="sv-cell '+cls+'" data-person="'+p+'" data-site="'+o+'" data-day="'+d+'" aria-label="Записи '+svDate(d)+'">'+n+(rows.length>1?'<sup>+</sup>':'')+svCellMoney(rows)+'</button>';
 }
 function svWeekGroup(g,days){
  let by=sv.group,sub=new Map();
@@ -79,6 +87,9 @@ function summaryRender(){
  let a=svRows(),p=base.filter(r=>!r.approved_at&&!r.reason),ap=base.filter(r=>r.approved_at);
  let periodTitle=sv.period==='week'?svDate(w.start)+' — '+svDate(w.end)+'.'+w.end.slice(0,4):new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(w.start+'T00:00:00Z'));
  let html=summaryAttention(w)+'<div class="sv-toolbar"><div class="sv-segments"><button data-sv-period="week" class="'+(sv.period==='week'?'on':'')+'">Неделя</button><button data-sv-period="month" class="'+(sv.period==='month'?'on':'')+'">Месяц</button></div><div class="sv-nav"><button id="svPrev" aria-label="Предыдущий период">‹</button><b>'+esc(periodTitle)+'</b><button id="svNext" aria-label="Следующий период">›</button></div><div class="sv-nav"><button id="svNow">Сегодня</button><input id="svDate" aria-label="Выбрать период" type="'+(sv.period==='week'?'date':'month')+'" value="'+(sv.period==='week'?w.start:w.start.slice(0,7))+'"></div></div>';
+ const personal=personalMode??(w.me!==1&&!w.entries.some(x=>x.person_id!==w.me))
+ html+='<button id="personalToggle">'+(personal?'Общая сводка':'Только мои часы')+'</button>'
+ if(personal){html=personalGrid(w,days,html)}else{
  html+='<div class="sv-filter">'+svSelect('Объект','svSite',[[0,'Все объекты'],...w.sites.map(s=>[s.id,s.name+(s.closed?' · закрыт':'')])],sv.site);
  if(sv.period==='month')html+=svSelect('Монтажник','svPerson',w.people.map(p=>[p.id,p.full_name]),sv.person);
  html+='<div class="pair">'+svSelect('Сортировка','svSort',[['last','Последняя запись'],['hours','Количество часов'],['name','По алфавиту'],['first','Первая запись'],['pending','К подтверждению'],['staff','Число сотрудников'],['today','Часы сегодня']],sv.sort)+svSelect('Статус','svStatus',Object.entries(svNames),sv.status)+'</div>';
@@ -91,8 +102,9 @@ function summaryRender(){
    html+='<section class="sv-group"><div class="row"><h2>'+esc(g.name)+'</h2><b>'+hh(sumHours(g.rows))+' ч</b></div>'+(pend.length?'<small>'+hh(sumHours(pend))+' ч ожидают подтверждения</small>':'')+(sv.period==='week'?svWeekGroup(g,days):svMonthGroup(g,days))+'</section>';
  }
  if(!groups.length)html+='<div class="sv-group muted">Нет записей в выбранном периоде.</div>';
- html+='<div class="legend"><span class="ok">Принято</span><span class="wait">На проверке</span><span class="back">Возврат</span></div><small>Нажмите на часы для детализации. Возвращённые записи не входят в сумму; активные таймеры появятся после завершения смены.</small>';
- $('#weekPanel').innerHTML=html;
+ html+='<div class="legend"><span class="ok">Принято</span><span class="wait">На проверке</span><span class="back">Возврат</span></div><small>Нажмите на день для детализации. ₽ — начислено (не выплачено); — ставка не задана. Возвращённые записи не входят в сумму; активные таймеры появятся после завершения смены.</small>';
+ }
+ $('#weekPanel').innerHTML=html;$('#personalToggle').onclick=()=>{personalMode=!personal;summaryRender()};
  if($('#svAttention'))$('#svAttention').ontoggle=e=>{sv.attentionOpen=e.target.open};
  document.querySelectorAll('.sv-resolve').forEach(b=>b.onclick=()=>summaryResolve(+b.dataset.dispute));
  document.querySelectorAll('[data-sv-period]').forEach(b=>b.onclick=()=>{sv.period=b.dataset.svPeriod;summaryLoad(w.start)});
@@ -101,7 +113,7 @@ function summaryRender(){
  for(let [id,k,num] of [['svSite','site',true],['svPerson','person',true],['svSort','sort',false],['svStatus','status',false],['svGroup','group',false]])if($('#'+id))$('#'+id).onchange=e=>{sv[k]=num?+e.target.value:e.target.value;summaryRender()};
  document.querySelectorAll('.sv-cell').forEach(b=>b.onclick=()=>summaryDetail(+b.dataset.person,+b.dataset.site,b.dataset.day));
  if($('#svReview'))$('#svReview').onclick=summaryReview;
- if($('#svAdd'))$('#svAdd').onclick=()=>window.summaryEntry(sv.site);
+ if($('#svAdd'))$('#svAdd').onclick=()=>window.summaryEntry(personal?0:sv.site);
 }
 function svStatusText(r){return r.reason?'Возврат · '+r.reason:r.approved_at?'Подтверждено':r.reviewer?'Проверено бригадиром':'На проверке'}
 async function svRequest(path,method,body){
@@ -114,9 +126,10 @@ function summaryDetail(p,o,d){
  box.innerHTML='<div class="row"><h2>'+esc(rows[0].full_name)+'</h2><button onclick="box.close()">✕</button></div><p>'+esc(rows[0].name)+' · '+svDate(d)+'</p>'+rows.map(r=>{
  let measured=r.started&&r.ended?(Date.parse(r.ended)-Date.parse(r.started))/3600000-(r.pause||0)/60:null;
  let buttons=[['edit','Исправить',r.can_edit],['check','Проверить',r.can_check],['approve','Подтвердить',r.can_approve],['reject','Вернуть',r.can_reject],['delete','Удалить',r.can_delete]].filter(x=>x[2]).map(x=>'<button data-entry="'+r.id+'" data-action="'+x[0]+'">'+x[1]+'</button>').join('');
- return '<div class="line"><b>'+hh(Math.round(Number(r.hours)*100))+' ч · '+esc(svStatusText(r))+'</b><small>'+(r.started?fmt(r.started)+' — '+fmt(r.ended)+' · перерыв '+r.pause+' мин':'Введено часами')+'</small>'+(measured!==null&&Math.abs(Number(r.hours)-measured)>.011?'<small>Часы скорректированы отдельно от зафиксированного интервала.</small>':'')+(r.note?'<p>'+esc(r.note)+'</p>':'')+'<div class="sv-actions">'+buttons+'</div></div>'
- }).join('')+'<p id="svDialogError" role="alert"></p>';
+ return '<div class="line"><b>'+hh(Math.round(Number(r.hours)*100))+' ч · '+esc(svStatusText(r))+'</b><small>'+(r.started?fmt(r.started)+' — '+fmt(r.ended)+' · перерыв '+r.pause+' мин':'Введено часами')+'</small>'+(measured!==null&&Math.abs(Number(r.hours)-measured)>.011?'<small>Часы скорректированы отдельно от зафиксированного интервала.</small>':'')+(r.note?'<p>'+esc(r.note)+'</p>':'')+(Object.prototype.hasOwnProperty.call(r,'rate')?'<small>Ставка: '+(r.rate==null?'—':svMoney(r.rate)+'/ч')+' · Начислено: '+(r.amount==null?'—':svMoney(r.amount))+'</small>':'')+'<div class="sv-actions">'+buttons+'</div></div>'
+ }).join('')+(rows.some(r=>r.can_set_rate)?'<button class="primary" id="svRateEdit">Изменить ставку</button>':'')+'<p id="svDialogError" role="alert"></p>';
  box.onclose=null;box.oninput=null;box.showModal();
+ if($('#svRateEdit'))$('#svRateEdit').onclick=()=>summaryRateEdit(rows);
  box.querySelectorAll('[data-entry]').forEach(b=>b.onclick=async()=>{
   let r=rows.find(x=>x.id===+b.dataset.entry),a=b.dataset.action;if(a==='edit'){box.close();if(r.started&&r.ended)summaryIntervalEdit(r);else window.summaryEntry(r.object_id,r);return;}
   let reason='';if(a==='reject'){reason=prompt('Причина возврата');if(!reason?.trim())return}
@@ -126,6 +139,24 @@ function summaryDetail(p,o,d){
   try{if(a==='check')await svRequest('team','POST',{site:r.object_id,worker:r.person_id,action:'check',value:r.id,revision:r.revision});else await svRequest('entries/'+r.id+(a==='delete'?'':'/'+a),a==='delete'?'DELETE':'POST',{revision:r.revision,reason});box.close();await summaryLoad();}
   catch(e){$('#svDialogError').textContent=e.message;b.disabled=false}
  });
+}
+function summaryRateEdit(rows){
+ let active=rows.filter(r=>!r.reason),r=active[0];
+ if(!r||!active.every(x=>x.can_set_rate))return;
+ let same=active.every(x=>x.rate===r.rate);
+ box.innerHTML='<h2>Изменить ставку</h2><p>'+esc(r.full_name)+' · '+esc(r.name)+' · '+svDate(r.work_date)+'</p><label>Ставка, ₽/ч<input id="svRate" type="number" inputmode="decimal" min="0.01" max="9999999999.99" step="0.01" value="'+(same&&r.rate!=null?esc(r.rate):'')+'"></label><fieldset class="sv-rate-scopes"><legend>Где применить</legend><label><input type="radio" name="svRateScope" value="day" checked> Только этот день</label><label><input type="radio" name="svRateScope" value="site"> Для этого объекта</label><label><input type="radio" name="svRateScope" value="default"> По умолчанию</label></fieldset><small id="svRateHint"></small><p id="svDialogError" role="alert"></p><button class="primary" id="svRateSave">Сохранить</button><button id="svRateBack">Назад</button>';
+ let initial='Только выбранный день. На следующий день действует ставка объекта или ставка по умолчанию.';
+ let hints={day:initial,site:'Выбранный день и новые смены этого сотрудника на объекте с этой даты. Другие записанные дни не изменятся.',default:'Выбранный день и новые смены сотрудника с этой даты. Отдельные ставки объектов остаются в силе.'};
+ $('#svRateHint').textContent=initial;
+ box.querySelectorAll('input[name=svRateScope]').forEach(x=>x.onchange=()=>{$('#svRateHint').textContent=hints[x.value]});
+ $('#svRateBack').onclick=()=>{box.close();summaryDetail(r.person_id,r.object_id,r.work_date)};
+ $('#svRateSave').onclick=async()=>{
+  let input=$('#svRate'),b=$('#svRateSave'),rate=input.value;
+  if(!rate||!input.checkValidity()){ $('#svDialogError').textContent='Укажите положительную ставку с точностью до копеек.';return;}
+  b.disabled=true;$('#svRateBack').disabled=true;
+  try {await svRequest('rates','POST',{person_id:r.person_id,object_id:r.object_id,work_date:r.work_date,rate,scope:box.querySelector('input[name=svRateScope]:checked').value,entries:active.map(x=>({id:x.id,revision:x.revision}))});box.close();await summaryLoad();}
+  catch(e){$('#svDialogError').textContent=e.message;b.disabled=false;$('#svRateBack').disabled=false}
+ };
 }
 function summaryIntervalEdit(r){
  box.innerHTML='<h2>Исправить смену</h2><small>'+esc(r.name)+' · МСК</small><label>Начало<input type="datetime-local" id="svStart" value="'+msk(r.started)+'"></label><label>Конец<input type="datetime-local" id="svEnd" value="'+msk(r.ended)+'"></label><label>Перерыв, мин<input type="number" id="svPause" min="0" max="1439" value="'+(r.pause||0)+'"></label>'+svSelect('Объект','svEditSite',sv.data.sites.filter(o=>!o.closed).map(o=>[o.id,o.name]),r.object_id)+'<b id="svNewHours"></b><p id="svDialogError" role="alert"></p><button class="primary" id="svSaveInterval">Сохранить</button><button onclick="box.close()">Отмена</button>';

@@ -637,7 +637,7 @@ def admin_export(request: Request):
         )
 
 
-from . import teams, week, preview
+from . import teams, rates, week, preview, wallet
 
 app.mount(
     "/",

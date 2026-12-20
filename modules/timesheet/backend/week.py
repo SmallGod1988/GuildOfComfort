@@ -1,11 +1,13 @@
 from datetime import date,timedelta
 from calendar import monthrange
 from typing import Literal
-from .main import app, db, identity, today, Request, HTTPException
+from .main import app, db, identity, today, Request, HTTPException, Response
 from .teams import catalog,powers,member,opened
+from .rates import add_financial_fields
 
 @app.get("/api/week")
-def week(request:Request,day:date|None=None,site:int=0,mode:Literal["week","month"]="week"):
+def week(request:Request,response:Response,day:date|None=None,site:int=0,mode:Literal["week","month"]="week"):
+    response.headers["Cache-Control"]="private, no-store"
     with db() as c:
         p=identity(request,c)
         anchor=day or today()
@@ -34,6 +36,7 @@ def week(request:Request,day:date|None=None,site:int=0,mode:Literal["week","mont
             ORDER BY work_date,t.id""",(first,end,site,site,p,p,scope)).fetchall()
         closed=c.execute("SELECT closed FROM sheet_policy").fetchone()["closed"]
         readonly=bool(request.headers.get("X-View-Only"))
+        add_financial_fields(c,entries,p,readonly,closed)
         names={}
         for e in entries:
             oid=e["object_id"]; own=e["person_id"]==p; active=not readonly and (not closed or e["work_date"]>closed)

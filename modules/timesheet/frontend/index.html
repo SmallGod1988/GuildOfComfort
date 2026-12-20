@@ -85,6 +85,7 @@ dialog input[type=datetime-local]{min-width:0;width:100%}
 .main-nav{gap:5px;border-bottom:1px solid #e5ece9}.main-nav>button:not([hidden]){flex:1;font-size:15px;border-radius:12px;padding:12px}.my-title{font-size:15px!important;color:#647970;margin:0 0 12px!important;font-weight:650}.sv-toolbar,.sv-filter{display:grid;gap:6px}.sv-segments,.sv-nav{display:flex;align-items:center;gap:5px;justify-content:space-between}.sv-segments button{flex:1;font-size:14px}.sv-segments .on{background:#163f37;color:#fff}.sv-nav button{flex-shrink:0}.sv-nav input{width:auto;max-width:70%;margin:0}.sv-filter label{margin:0}.sv-filter select{margin:3px 0}.sv-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:12px;background:#163f37;color:white;border-radius:14px;margin:12px 0}.sv-stats b{font-size:clamp(15px,4.7vw,21px);white-space:nowrap;display:block}.sv-stats small{color:#d7eae2;font-size:11px}.sv-group{padding:10px 0;margin:12px 0;border:0;border-top:1px solid #e1ebe6;border-radius:0}.sv-group h2{font-size:16px;margin:0;max-width:75%;overflow-wrap:anywhere}.sv-grid{display:grid;grid-template-columns:minmax(61px,1.8fr) repeat(7,minmax(0,1fr)) minmax(30px,1.1fr);align-items:center;gap:2px;margin:10px -2px;font-size:11px;line-height:1.15}.sv-head,.sv-empty,.sv-total{text-align:center}.sv-head small{margin:2px 0;font-size:10px}.sv-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;text-align:left}.sv-cell{min-width:0;width:100%;height:38px;min-height:38px;padding:0 1px;border-radius:7px;letter-spacing:-.3px;font-size:clamp(10px,2.9vw,13px);line-height:1.2}.sv-cell sup{font-size:8px}.sv-total{font-size:11px;overflow-wrap:anywhere}.sv-today{background:#e8f4ec;border-radius:6px}.sv-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;margin-top:8px}.sv-calendar>.sv-day{border-radius:8px;background:#f4f7f6;min-height:60px;padding:3px}.sv-calendar .sv-cell{height:36px}.sv-actions{display:flex;flex-wrap:wrap;gap:5px}.sv-check{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #edf2ef}.sv-check span{flex:1}#svReview{width:auto;flex:1;margin:0}.sv-filter #svSort,.sv-filter #svStatus{font-size:14px}#weekPanel{padding:12px 8px}#weekPanel>small{font-size:11px}.sv-empty{color:#a6b1ac}
 .attention-count{display:inline-block;min-width:20px;padding:2px 6px;margin-left:5px;border-radius:20px;background:#ffe4ad;color:#794500;font-size:12px;line-height:1.3;vertical-align:middle}.attention-count[hidden]{display:none}.sv-attention{background:#fff8e9;border:1px solid #f0dfb8;margin:0 0 12px;padding:12px;border-radius:12px}.sv-attention summary{cursor:pointer;font-weight:650;color:#794500}.sv-attention .line{margin:8px 0}.sv-attention p{overflow-wrap:anywhere}
 #roster .person details{grid-column:3}#roster .person summary{min-width:36px;text-align:center}#roster .actions{min-width:152px}#roster .crew-add-row{border-top:1px solid #e4eee9;padding-top:10px;margin-top:3px}#roster .crew-add{font-size:14px;color:#183b35;background:#edf3f1;padding:9px 12px;text-align:left}#roster .crew-add span{font-size:20px;vertical-align:-1px;margin-right:4px}
+.sv-cell:has(.sv-money){height:48px;min-height:48px}.sv-money{display:block;font-size:clamp(8px,2.1vw,11px);font-weight:500;line-height:1.15;letter-spacing:-.25px;overflow-wrap:anywhere}.sv-calendar .sv-cell:has(.sv-money){height:48px}.sv-rate-scopes{border:1px solid #dfeae5;border-radius:12px;padding:8px 12px}.sv-rate-scopes label{display:flex;align-items:center;font-size:14px;gap:8px}.sv-rate-scopes input[type=radio]{width:20px;min-height:20px;margin:4px 0;accent-color:#086554}
 </style>
 <p id="error" role="alert"></p>
 <section id="login">
@@ -101,9 +102,9 @@ dialog input[type=datetime-local]{min-width:0;width:100%}
       </form>
     </section>
     
-<div id="app" hidden>
+<style>.cash-hero{margin:14px 0;padding:20px;border-radius:22px;color:white;background:radial-gradient(ellipse at 110% 0,#568fff,transparent 58%),linear-gradient(115deg,#1436a2,#2459eb)}.cash-hero strong{display:block;font-size:clamp(23px,7vw,34px);margin:6px 0 16px}.cash-hero>div,.cash-row{display:flex;justify-content:space-between;align-items:center;gap:8px}.cash-hero>div{border-top:1px solid #ffffff44;padding-top:12px}.cash-hero small,.cash-row small,.personal small{display:block;margin:4px 0}.cash-hero small{color:#def}.cash-row{padding:12px 0;border-bottom:1px solid #e6edf2;overflow-wrap:anywhere}.cash-row b{flex-shrink:0}.sv-grid.personal{grid-template-columns:minmax(65px,1.9fr) repeat(7,minmax(0,1fr))}.personal .sv-name{overflow-wrap:anywhere;white-space:normal;display:block}.main-nav>button:not([hidden]){padding-inline:3px!important}</style><div id="app" hidden>
 <header><strong id="me"></strong><details id="account"><summary>Меню</summary><div><a id="adminLink" href="/admin.html" hidden>Управление</a><button id="superMode" hidden>Суперрежим</button><button id="logout">Выйти</button></div></details></header>
-<div id="previewBanner" hidden><b id="previewName"></b> · только просмотр <button id="exitView">Выйти из просмотра</button></div><nav class="main-nav"><button id="shiftTab">Смена</button><button id="summaryTab">Сводка<span id="attentionCount" class="attention-count" hidden></span></button><button id="teamTab" hidden>Бригада</button><button id="mineTab" hidden>Мои часы</button><button id="weekTab" hidden>Неделя</button><button id="reviewTab" hidden>Проверка</button></nav>
+<div id="previewBanner" hidden><b id="previewName"></b> · только просмотр <button id="exitView">Выйти из просмотра</button></div><nav class="main-nav"><button id="shiftTab">Смена</button><button id="summaryTab">Сводка<span id="attentionCount" class="attention-count" hidden></span></button><button id="walletTab">Кошелёк</button><button id="teamTab" hidden>Бригада</button><button id="mineTab" hidden>Мои часы</button><button id="weekTab" hidden>Неделя</button><button id="reviewTab" hidden>Проверка</button></nav>
 <div id="msg" role="status"></div>
 <section id="weekPanel" hidden></section><main></main><dialog></dialog>
 <div id="book" hidden>
@@ -504,7 +505,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!busy&&!$('.pick:checked')&&!box.open&&!$('details[open]')&&!document.activeElement.matches('select,input'))load()},60000)
 
 </script>
-<script src="/summary-v2.js?v=20261219.1"></script>
+<script src="/wallet.js?v=20261220.3"></script><script src="/summary-v2.js?v=20261220.3"></script>
 <script>
 (()=>{
     const $ = (id) => document.getElementById(id);
@@ -645,7 +646,7 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
       reset(ctx.view_only?{}:read());
       const selected = Number(query.get("site"));
       if (view === "entry" && selected && !editing && !read()?.token && ctx.objects.some(o => o.id === selected)) objects(selected);
-      await show(["mine","entry","team","week","review","summary"].includes(view) ? view : "shift");
+      await show(["mine","entry","team","week","review","summary","wallet"].includes(view) ? view : "shift");
     }
     const sum = (rows) =>
       rows.reduce(
@@ -789,17 +790,17 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
       tab = t;
       screenMode=t;
       const isShift=t==="shift";
-      $("weekPanel").hidden=t!=="summary";
-      $("book").hidden=isShift||t==="summary";
+      $("weekPanel").hidden=t!=="summary"&&t!=="wallet";
+      $("book").hidden=isShift||t==="summary"||t==="wallet";
       document.querySelector("main").hidden=!isShift;
       $("entryTab").hidden=t==="entry"||t==="review";
       $("entryTab").textContent=read()?.token?"Продолжить черновик":"Внести часы вручную";
       document.querySelector("#book .stats").hidden=t!=="mine";
       $("msg").textContent="";
       window.scrollTo(0,0);
-      for(const k of ["shift","summary","team","mine","week","review"])
+      for(const k of ["shift","summary","wallet","team","mine","week","review"])
         $(k+"Tab").classList.toggle("active",k===t||k==="summary"&&t==="entry");
-      if(t==="summary"){await summaryLoad();return}
+      if(t==="wallet"){await walletLoad();return} if(t==="summary"){await summaryLoad();return}
       if(isShift){await load();return}
       $("entry").hidden = t !== "entry";
       $("records").hidden = $("filters").hidden = t === "entry";
@@ -952,7 +953,7 @@ setInterval(()=>{if(!document.hidden&&!$('main').hidden&&!$('#app').hidden&&!bus
       if(!editing&&!read()?.token)objects(site);
       await show("entry");
     });
-    for (const t of ["shift","summary","team","entry", "mine", "week", "review"])
+    for (const t of ["shift","summary","wallet","team","entry", "mine", "week", "review"])
       $(t + "Tab").onclick = run(() => show(t));
     for (const field of ["range", "month","byPerson","byObject","byState"])
       $(field).onchange = run(() => {
